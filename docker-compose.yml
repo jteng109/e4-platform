@@ -57,6 +57,22 @@ services:
     volumes:
       - ./redis:/data
 
+  webapp:
+    build: ./webapp
+    container_name: webapp
+    restart: unless-stopped
+    networks:
+      - net
+    environment:
+      - PORT=8080
+      - HOST_BASE=127.0.0.1.nip.io:7443
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.webapp.rule=Host(`home.127.0.0.1.nip.io`)"
+      - "traefik.http.routers.webapp.entrypoints=https"
+      - "traefik.http.routers.webapp.tls=true"
+      - "traefik.http.routers.webapp.middlewares=authelia@docker"
+
   app1:
     image: traefik/whoami
     container_name: app1

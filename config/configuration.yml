@@ -50,7 +50,7 @@ session:
   cookies:
     - domain: 127.0.0.1.nip.io
       authelia_url: https://auth.127.0.0.1.nip.io:7443
-      default_redirection_url: https://app1.127.0.0.1.nip.io:7443
+      default_redirection_url: https://home.127.0.0.1.nip.io:7443
   redis:
     host: redis
     port: 6379
