@@ -1,0 +1,35 @@
+# Docker volumes
+redis/
+grafana_data/
+
+# Authelia runtime files
+config/db.sqlite3
+config/notification.txt
+
+# Old directories
+config_old/
+config_old2/
+authelia_old/
+authelia/
+webapp/
+
+# Certificates (contain private keys)
+traefik/certs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Environment files with secrets
+.env
+.env.local
+.env.*.local

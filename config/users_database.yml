@@ -1,0 +1,15 @@
+users:
+  test:
+    displayname: "Test User"
+    password: "$argon2id$v=19$m=65536,t=3,p=4$trfGMUD3ESgcTR4jyaLICw$GeKpX5ikuEDPKnzd0scW898ke9VHqKXRK3jhqvyBnS4"
+    email: test@example.com
+    groups:
+      - admins
+      - dev
+
+  john:
+    displayname: "John Doe"
+    password: "$argon2id$v=19$m=65536,t=3,p=4$trfGMUD3ESgcTR4jyaLICw$GeKpX5ikuEDPKnzd0scW898ke9VHqKXRK3jhqvyBnS4"
+    email: john@example.com
+    groups:
+      - users

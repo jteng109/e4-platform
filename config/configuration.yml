@@ -1,0 +1,162 @@
+theme: dark
+
+server:
+  address: 'tcp://0.0.0.0:9091'
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: 'ForwardAuth'
+
+log:
+  level: debug
+
+totp:
+  issuer: authelia.com
+  period: 30
+  skew: 1
+
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+    password:
+      algorithm: argon2id
+      iterations: 3
+      salt_length: 16
+      parallelism: 4
+      memory: 64
+
+access_control:
+  default_policy: deny
+  rules:
+    - domain: "*.127.0.0.1.nip.io"
+      resources:
+        - "^/api/authz.*"
+      policy: bypass
+    
+    - domain: auth.127.0.0.1.nip.io
+      policy: bypass
+    
+    - domain: traefik.127.0.0.1.nip.io
+      policy: one_factor
+    
+    - domain: "*.127.0.0.1.nip.io"
+      policy: one_factor
+
+session:
+  name: authelia_session
+  secret: insecure_session_secret_key_change_me_please
+  expiration: 3600
+  inactivity: 300
+  cookies:
+    - domain: 127.0.0.1.nip.io
+      authelia_url: https://auth.127.0.0.1.nip.io:7443
+      default_redirection_url: https://app1.127.0.0.1.nip.io:7443
+  redis:
+    host: redis
+    port: 6379
+
+identity_validation:
+  reset_password:
+    jwt_secret: a_very_very_very_long_random_string_for_jwt
+
+identity_providers:
+  oidc:
+    hmac_secret: 'this_is_a_secret_abc123abc123abc'
+    enable_client_debug_messages: true
+    jwks:
+      - key_id: 'main'
+        algorithm: 'RS256'
+        use: 'sig'
+        key: |
+          -----BEGIN PRIVATE KEY-----
+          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
+          EjV4huVTxFI69xajZKHKJpmz5w==
+          -----END PRIVATE KEY-----
+    cors:
+      endpoints:
+        - authorization
+        - token
+        - revocation
+        - introspection
+        - userinfo
+      allowed_origins:
+        - https://grafana.127.0.0.1.nip.io:7443
+    clients:
+      - client_id: grafana
+        client_name: Grafana
+        client_secret: '$pbkdf2-sha512$310000$c8p78n7pUMln0jzvd4aK4Q$JNRBzwAo0ek5qKn50cFzzvE9RXV88h1wJn5KGiHrD0YKtZaR/nCb2CJPOsKaPK0hjf.9yHxzQGZziziccp6Yng'  # The digest of 'insecure_secret'.
+        public: false
+        authorization_policy: one_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://grafana.127.0.0.1.nip.io:7443/login/generic_oauth
+        scopes:
+          - openid
+          - profile
+          - email
+          - groups
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+
+regulation:
+  max_retries: 3
+  find_time: 120
+  ban_time: 300
+
+storage:
+  encryption_key: a_very_important_secret_key_change_me_please
+  local:
+    path: /config/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /config/notification.txt
