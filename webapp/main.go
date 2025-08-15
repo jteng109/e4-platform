@@ -41,7 +41,10 @@ const htmlTemplate = `
                 <h1>Emerald</h1>
             </div>
             {{if .User}}
-            <div class="user-info">👤 {{.User}}</div>
+            <div class="user-info">
+                <span class="username">👤 {{.User}}</span>
+                <a href="https://auth.{{.HostBase}}/logout" class="logout-btn">Logout</a>
+            </div>
             {{end}}
         </div>
     </header>

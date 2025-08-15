@@ -72,12 +72,55 @@ h1 {
 }
 
 .user-info {
+    position: relative;
+    display: flex;
+    align-items: center;
     color: var(--color-dark-blue);
     font-size: 0.9rem;
     background: var(--color-light-gray);
     padding: 0.5rem 1rem;
     border-radius: 20px;
     border: 1px solid var(--color-green);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.user-info:hover {
+    background: var(--color-white);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.username {
+    display: inline-block;
+}
+
+.logout-btn {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 0.5rem;
+    opacity: 0;
+    visibility: hidden;
+    background: var(--color-teal);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.user-info:hover .logout-btn {
+    opacity: 1;
+    visibility: visible;
+}
+
+.logout-btn:hover {
+    background: var(--color-dark-blue);
+    transform: translateX(-50%) scale(1.05);
 }
 
 /* Main Content */
