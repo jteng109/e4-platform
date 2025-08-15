@@ -57,6 +57,32 @@ services:
     volumes:
       - ./redis:/data
 
+  lldap:
+    image: lldap/lldap:stable
+    container_name: lldap
+    restart: unless-stopped
+    networks:
+      - net
+    ports:
+      - "3890:3890"    # LDAP port
+      - "17170:17170"  # Web UI port
+    volumes:
+      - lldap_data:/data
+    environment:
+      - TZ=America/New_York
+      - LLDAP_JWT_SECRET=supersecretjwtkey12345678901234567890
+      - LLDAP_KEY_SEED=seedkey12345678901234567890123456789012
+      - LLDAP_LDAP_BASE_DN=dc=example,dc=com
+      - LLDAP_LDAP_USER_EMAIL=admin@example.com
+      - LLDAP_LDAP_USER_PASS=adminpassword123
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.lldap.rule=Host(`ldap.127.0.0.1.nip.io`)"
+      - "traefik.http.routers.lldap.entrypoints=https"
+      - "traefik.http.routers.lldap.tls=true"
+      - "traefik.http.routers.lldap.middlewares=authelia@docker"
+      - "traefik.http.services.lldap.loadbalancer.server.port=17170"
+
   webapp:
     build: ./webapp
     container_name: webapp
@@ -109,7 +135,7 @@ services:
       - GF_AUTH_GENERIC_OAUTH_NAME_ATTRIBUTE_PATH=name
       - GF_AUTH_GENERIC_OAUTH_USE_PKCE=true
       - GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP=true
-      - GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH=contains(groups, 'admins') && 'Admin' || 'Viewer'
+      - GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH=contains(groups, 'lldap_admin') && 'Admin' || contains(groups, 'grafana') && 'Editor' || 'Viewer'
       - GF_AUTH_PROXY_ENABLED=true
       - GF_AUTH_PROXY_HEADER_NAME=Remote-User
       - GF_AUTH_PROXY_HEADER_PROPERTY=username
@@ -140,5 +166,27 @@ services:
       - "traefik.http.routers.app3.tls=true"
       - "traefik.http.routers.app3.middlewares=authelia@docker"
 
+  jupyter:
+    image: jupyter/datascience-notebook:latest
+    container_name: jupyter
+    restart: unless-stopped
+    networks:
+      - net
+    volumes:
+      - jupyter_data:/home/jovyan/work
+    environment:
+      - JUPYTER_ENABLE_LAB=yes
+      - JUPYTER_TOKEN=
+    command: start-notebook.sh --NotebookApp.token='' --NotebookApp.password='' --NotebookApp.allow_origin='*' --NotebookApp.base_url='/' --NotebookApp.trust_xheaders=True
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.jupyter.rule=Host(`jupyter.127.0.0.1.nip.io`)"
+      - "traefik.http.routers.jupyter.entrypoints=https"
+      - "traefik.http.routers.jupyter.tls=true"
+      - "traefik.http.routers.jupyter.middlewares=authelia@docker"
+      - "traefik.http.services.jupyter.loadbalancer.server.port=8888"
+
 volumes:
   grafana_data:
+  jupyter_data:
+  lldap_data:

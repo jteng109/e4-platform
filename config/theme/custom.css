@@ -1,0 +1,172 @@
+/* Custom Authelia Theme CSS */
+
+:root {
+  /* Primary colors */
+  --primary-color: #667eea;
+  --primary-hover: #764ba2;
+  --background-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  
+  /* Dark theme overrides */
+  --background-color: #1a1a2e;
+  --card-background: rgba(255, 255, 255, 0.95);
+  --text-primary: #333;
+  --text-secondary: #666;
+}
+
+/* Background gradient matching your webapp */
+body {
+  background: var(--background-gradient) !important;
+  min-height: 100vh;
+}
+
+/* Login card styling */
+.login-card, 
+.MuiPaper-root {
+  background: var(--card-background) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
+  padding: 2rem !important;
+}
+
+/* Logo/Title area */
+.brand-section {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.brand-title {
+  font-size: 2rem;
+  font-weight: 600;
+  background: var(--background-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.5rem;
+}
+
+/* Input fields */
+.MuiTextField-root {
+  margin-bottom: 1.5rem !important;
+}
+
+.MuiOutlinedInput-root {
+  border-radius: 8px !important;
+}
+
+.MuiOutlinedInput-root.Mui-focused fieldset {
+  border-color: var(--primary-color) !important;
+}
+
+/* Buttons */
+.MuiButton-containedPrimary {
+  background: var(--background-gradient) !important;
+  border-radius: 8px !important;
+  padding: 0.75rem !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  font-size: 1rem !important;
+  transition: all 0.3s ease !important;
+}
+
+.MuiButton-containedPrimary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4) !important;
+}
+
+/* Remember me checkbox */
+.MuiCheckbox-colorPrimary.Mui-checked {
+  color: var(--primary-color) !important;
+}
+
+/* Links */
+a {
+  color: var(--primary-color) !important;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+a:hover {
+  color: var(--primary-hover) !important;
+  text-decoration: underline;
+}
+
+/* Error messages */
+.MuiAlert-standardError {
+  border-radius: 8px !important;
+  margin-bottom: 1rem !important;
+}
+
+/* Footer text */
+.footer-text {
+  text-align: center;
+  margin-top: 2rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+  .login-card,
+  .MuiPaper-root {
+    margin: 1rem !important;
+    padding: 1.5rem !important;
+  }
+  
+  .brand-title {
+    font-size: 1.5rem;
+  }
+}
+
+/* Loading spinner */
+.MuiCircularProgress-colorPrimary {
+  color: var(--primary-color) !important;
+}
+
+/* One-time password field */
+.otp-input {
+  font-family: monospace !important;
+  font-size: 1.5rem !important;
+  letter-spacing: 0.5rem !important;
+  text-align: center !important;
+}
+
+/* Tab navigation for 2FA */
+.MuiTabs-indicator {
+  background-color: var(--primary-color) !important;
+}
+
+.MuiTab-root.Mui-selected {
+  color: var(--primary-color) !important;
+}
+
+/* Privacy policy / Terms links */
+.legal-links {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+/* Custom welcome message */
+.welcome-message {
+  text-align: center;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+}
+
+/* Animation for form appearance */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-card {
+  animation: slideIn 0.4s ease-out;
+}

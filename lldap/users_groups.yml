@@ -1,0 +1,105 @@
+# LLDAP Users and Groups Configuration
+# This file defines the users and groups to be created in LLDAP
+# Run with: python3 scripts/manage_lldap.py apply lldap/users_groups.yml
+
+# Define groups with their display names and descriptions
+groups:
+  # Application access groups
+  - name: grafana_admin
+    display_name: Grafana Administrators
+    description: Full Grafana admin access - manage datasources, users, settings
+  
+  - name: grafana_editor
+    display_name: Grafana Editors
+    description: Create and edit dashboards, panels, and alerts
+  
+  - name: grafana_viewer
+    display_name: Grafana Viewers
+    description: View-only access to Grafana dashboards
+  
+  - name: jupyter_admin
+    display_name: Jupyter Administrators
+    description: Full Jupyter access including terminal and package installation
+  
+  - name: jupyter_user
+    display_name: Jupyter Users
+    description: Basic Jupyter notebook access without terminal
+  
+  - name: app_developers
+    display_name: Application Developers
+    description: Access to development tools and test applications
+  
+  - name: app_viewers
+    display_name: Application Viewers
+    description: Read-only access to applications
+
+# Define users with their profiles and group memberships
+users:
+  # Admin user - full access to everything
+  - username: alice
+    email: alice@example.com
+    display_name: Alice Admin
+    first_name: Alice
+    last_name: Admin
+    password: alice123  # Change in production!
+    groups:
+      - lldap_admin      # LLDAP administration
+      - grafana_admin    # Full Grafana control
+      - jupyter_admin    # Full Jupyter access
+      - app_developers   # Development tools
+  
+  # Developer - create content but not admin
+  - username: bob
+    email: bob@example.com
+    display_name: Bob Developer
+    first_name: Bob
+    last_name: Developer
+    password: bob123    # Change in production!
+    groups:
+      - grafana_editor   # Create/edit dashboards
+      - jupyter_user     # Use Jupyter notebooks
+      - app_developers   # Access dev tools
+  
+  # Viewer - read-only access
+  - username: charlie
+    email: charlie@example.com
+    display_name: Charlie Viewer
+    first_name: Charlie
+    last_name: Viewer
+    password: charlie123  # Change in production!
+    groups:
+      - grafana_viewer   # View dashboards only
+      - app_viewers      # View applications
+  
+  # Data analyst - specific role
+  - username: diana
+    email: diana@example.com
+    display_name: Diana Analyst
+    first_name: Diana
+    last_name: Analyst
+    password: diana123   # Change in production!
+    groups:
+      - grafana_editor   # Create dashboards
+      - jupyter_user     # Analyze data in notebooks
+  
+  # Operations - monitoring focus
+  - username: evan
+    email: evan@example.com
+    display_name: Evan Ops
+    first_name: Evan
+    last_name: Operations
+    password: evan123    # Change in production!
+    groups:
+      - grafana_admin    # Manage monitoring
+      - app_viewers      # View application status
+
+# Optional: Define default settings
+settings:
+  # Set to true to update existing users/groups
+  update_existing: false
+  
+  # Set to true to remove users/groups not in this file
+  remove_unlisted: false
+  
+  # Default password for new users (if not specified)
+  default_password: "ChangeMe123!"

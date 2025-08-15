@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 )
 
 type PageData struct {
@@ -28,132 +29,17 @@ const htmlTemplate = `
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Title}}</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        header {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            padding: 1.5rem 2rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        .header-content {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        h1 {
-            color: white;
-            font-size: 1.8rem;
-            font-weight: 600;
-        }
-        .user-info {
-            color: white;
-            font-size: 0.9rem;
-            background: rgba(255, 255, 255, 0.2);
-            padding: 0.5rem 1rem;
-            border-radius: 20px;
-        }
-        main {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem;
-        }
-        .container {
-            max-width: 1200px;
-            width: 100%;
-        }
-        .welcome {
-            text-align: center;
-            color: white;
-            margin-bottom: 3rem;
-        }
-        .welcome h2 {
-            font-size: 2.5rem;
-            margin-bottom: 0.5rem;
-        }
-        .welcome p {
-            font-size: 1.1rem;
-            opacity: 0.9;
-        }
-        .apps-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 2rem;
-            padding: 0 1rem;
-        }
-        .app-card {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 16px;
-            padding: 2rem;
-            text-decoration: none;
-            color: inherit;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            position: relative;
-            overflow: hidden;
-        }
-        .app-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, #667eea, #764ba2);
-            transform: scaleX(0);
-            transition: transform 0.3s ease;
-        }
-        .app-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
-        }
-        .app-card:hover::before {
-            transform: scaleX(1);
-        }
-        .app-icon {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-        }
-        .app-name {
-            font-size: 1.4rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-            color: #333;
-        }
-        .app-description {
-            color: #666;
-            font-size: 0.95rem;
-            line-height: 1.5;
-        }
-        footer {
-            text-align: center;
-            padding: 2rem;
-            color: white;
-            opacity: 0.8;
-            font-size: 0.9rem;
-        }
-    </style>
+    <title>Emerald v4 - Greenlight Innovation</title>
+    <link rel="icon" type="image/jpeg" href="/favicon.ico">
+    <link rel="stylesheet" href="/static/css/emerald.css">
 </head>
 <body>
     <header>
         <div class="header-content">
-            <h1>🏠 Application Portal</h1>
+            <div class="logo-container">
+                <img src="/logo.svg" alt="Greenlight Innovation" class="logo">
+                <h1>Emerald</h1>
+            </div>
             {{if .User}}
             <div class="user-info">👤 {{.User}}</div>
             {{end}}
@@ -163,8 +49,8 @@ const htmlTemplate = `
     <main>
         <div class="container">
             <div class="welcome">
-                <h2>Welcome to Your Applications</h2>
-                <p>Select an application below to get started</p>
+                <h2>Welcome to Emerald V4</h2>
+                <p>Greenlight Innovation Application Platform</p>
             </div>
             
             <div class="apps-grid">
@@ -180,7 +66,7 @@ const htmlTemplate = `
     </main>
     
     <footer>
-        <p>Secured by Authelia | Protected by Traefik</p>
+        <p>Greenlight Innovation</p>
     </footer>
 </body>
 </html>
@@ -197,8 +83,15 @@ func main() {
 		hostBase = "127.0.0.1.nip.io:7443"
 	}
 
+	// Serve static files
+	fs := http.FileServer(http.Dir("static"))
+	http.Handle("/static/", http.StripPrefix("/static/", fs))
+
+	// API handlers
 	http.HandleFunc("/", homeHandler)
 	http.HandleFunc("/health", healthHandler)
+	http.HandleFunc("/logo.svg", logoHandler)
+	http.HandleFunc("/favicon.ico", faviconHandler)
 
 	log.Printf("Starting webapp on port %s", port)
 	if err := http.ListenAndServe(":"+port, nil); err != nil {
@@ -212,46 +105,83 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		user = "Guest"
 	}
 
+	// Get user groups from header (Authelia provides this)
+	groupsHeader := r.Header.Get("Remote-Groups")
+	groups := strings.Split(groupsHeader, ",")
+
+	// Create a map for easier group checking
+	userGroups := make(map[string]bool)
+	for _, group := range groups {
+		userGroups[strings.TrimSpace(group)] = true
+	}
+
 	hostBase := os.Getenv("HOST_BASE")
 	if hostBase == "" {
 		hostBase = "127.0.0.1.nip.io:7443"
 	}
 
+	// Start with empty apps list
+	apps := []App{}
+
+	// Always show Authelia Portal to all authenticated users
+	apps = append(apps, App{
+		Name:        "Authelia Portal",
+		Description: "Authentication portal for managing your session and security settings",
+		URL:         fmt.Sprintf("https://auth.%s", hostBase),
+		Icon:        "🔐",
+	})
+
+	// Show apps based on group membership
+	if userGroups["jupyter"] {
+		apps = append(apps, App{
+			Name:        "JupyterLab",
+			Description: "Shared Jupyter notebook environment for data science and analysis",
+			URL:         fmt.Sprintf("https://jupyter.%s", hostBase),
+			Icon:        "📓",
+		})
+	}
+
+	if userGroups["grafana"] {
+		apps = append(apps, App{
+			Name:        "Grafana",
+			Description: "Data visualization and monitoring dashboards with full SSO integration",
+			URL:         fmt.Sprintf("https://grafana.%s", hostBase),
+			Icon:        "📊",
+		})
+	}
+
+	// Admin-only apps
+	if userGroups["lldap_admin"] {
+		apps = append(apps, App{
+			Name:        "Traefik Dashboard",
+			Description: "Reverse proxy and load balancer dashboard for monitoring routes and services",
+			URL:         fmt.Sprintf("https://traefik.%s", hostBase),
+			Icon:        "🚦",
+		})
+		apps = append(apps, App{
+			Name:        "Sample App 1",
+			Description: "Whoami application showing request headers and server information",
+			URL:         fmt.Sprintf("https://app1.%s", hostBase),
+			Icon:        "🔍",
+		})
+		apps = append(apps, App{
+			Name:        "Sample App 3",
+			Description: "Static HTML demo application for testing authentication flow",
+			URL:         fmt.Sprintf("https://app3.%s", hostBase),
+			Icon:        "📄",
+		})
+		apps = append(apps, App{
+			Name:        "LLDAP Admin",
+			Description: "User and group management interface for LDAP directory",
+			URL:         fmt.Sprintf("https://ldap.%s", hostBase),
+			Icon:        "👥",
+		})
+	}
+
 	data := PageData{
-		Title: "Application Portal",
-		User:  user,
-		Apps: []App{
-			{
-				Name:        "Grafana",
-				Description: "Data visualization and monitoring dashboards with full SSO integration",
-				URL:         fmt.Sprintf("https://grafana.%s", hostBase),
-				Icon:        "📊",
-			},
-			{
-				Name:        "Traefik Dashboard",
-				Description: "Reverse proxy and load balancer dashboard for monitoring routes and services",
-				URL:         fmt.Sprintf("https://traefik.%s", hostBase),
-				Icon:        "🚦",
-			},
-			{
-				Name:        "Sample App 1",
-				Description: "Whoami application showing request headers and server information",
-				URL:         fmt.Sprintf("https://app1.%s", hostBase),
-				Icon:        "🔍",
-			},
-			{
-				Name:        "Sample App 3",
-				Description: "Static HTML demo application for testing authentication flow",
-				URL:         fmt.Sprintf("https://app3.%s", hostBase),
-				Icon:        "📄",
-			},
-			{
-				Name:        "Authelia Portal",
-				Description: "Authentication portal for managing your session and security settings",
-				URL:         fmt.Sprintf("https://auth.%s", hostBase),
-				Icon:        "🔐",
-			},
-		},
+		Title:    "Emerald v4",
+		User:     user,
+		Apps:     apps,
 		HostBase: hostBase,
 	}
 
@@ -271,4 +201,18 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, "OK")
+}
+
+func logoHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Cache-Control", "public, max-age=31536000")
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 139.67 36.81"><defs><style>.a{fill:#5f6062;}.b{fill:#80bc00;}</style></defs><title>logo</title><path class="a" d="M50.2,9.14a6.285,6.285,0,0,0-2.5-.51A3.3,3.3,0,0,0,44.181,11.7a3.147,3.147,0,0,0,0,.445A3.211,3.211,0,0,0,47.118,15.6a3.12,3.12,0,0,0,.362.009,5.459,5.459,0,0,0,1.28-.14V12.94H46.7V11.39h3.92v5.23a12.649,12.649,0,0,1-3.14.5c-3.14,0-5.33-1.57-5.33-4.86s2-5.18,5.33-5.18a9.545,9.545,0,0,1,2.85.4Z"/><path class="a" d="M54.7,7.26h2.14c2.09,0,4.57-.07,4.57,2.63a2.211,2.211,0,0,1-2,2.25h0c.53,0,.84.57,1,1l1.56,3.8H59.84l-1.17-3c-.28-.72-.53-1-1.35-1H56.7v4h-2Zm2,4.15h.64c1,0,2-.14,2-1.35s-1.08-1.27-2-1.27H56.7Z"/><path class="a" d="M65.41,7.26h5.73V8.79H67.36v2.4h3.48v1.53H67.36v2.72h3.81v1.53H65.41Z"/><path class="a" d="M75.15,7.26h5.69V8.79H77.1v2.4h3.46v1.53H77.1v2.72h3.81v1.53H75.15Z"/><path class="a" d="M84.84,7.26h2.4l3.7,7.26h0V7.26h1.9v9.71H90.45L86.74,9.71h0v7.26h-1.9Z"/><path class="a" d="M97.1,7.26h1v8.88h3.89v.83H97.14Z"/><path class="a" d="M105.38,7.26h1v9.71h-1Z"/><path class="a" d="M117.3,12.55h-2.25v-.84h3.21v4.83a7.232,7.232,0,0,1-3,.6c-3.06,0-4.9-2-4.9-5a4.683,4.683,0,0,1,4.9-5,6.758,6.758,0,0,1,2.6.46l-.11.89a5.132,5.132,0,0,0-2.49-.52c-2.52,0-3.94,1.78-3.94,4.19s1.38,4.18,3.94,4.18a4.987,4.987,0,0,0,2-.34Z"/><path class="a" d="M122.69,7.26h1v4.3h4.91V7.26h1v9.71h-1V12.39h-4.91v4.58h-1Z"/><path class="a" d="M135.84,8.1h-2.86V7.26h6.69V8.1h-2.83v8.87h-1Z"/><path class="a" d="M43.13,24.97h.86v6.57h-.86Z"/><path class="a" d="M49.12,24.97h1.09l4.45,5.78h0V24.97h.86v6.57H54.39l-4.38-5.66h0v5.66h-.87Z"/><path class="a" d="M60.72,24.97h1.12l4.45,5.78h0V24.97h.87v6.57H65.98l-4.37-5.66h0v5.66h-.86Z"/><path class="a" d="M75.84,24.86c2.63,0,3.87,1.62,3.85,3.4,0,2-1.33,3.39-3.85,3.39s-3.82-1.38-3.85-3.39C71.92,26.48,73.17,24.86,75.84,24.86Zm-3,3.4a3,3,0,1,0,3.127-2.867c-.042,0-.085,0-.127,0a2.77,2.77,0,0,0-2.992,2.528A2.6,2.6,0,0,0,72.84,28.26Z"/><path class="a" d="M87.39,31.54h-.93l-3.25-6.57h.91l2.82,5.92,2.9-5.92h.85Z"/><path class="a" d="M96.91,24.97h1l3.47,6.57h-.9l-.94-1.76H95.13l-.94,1.76h-.84Zm.43.62-1.91,3.62h3.8Z"/><path class="a" d="M106.52,25.54h-2.58v-.57h6v.57h-2.58v6h-.87Z"/><path class="a" d="M114.24,24.97h.87v6.57h-.87Z"/><path class="a" d="M123.75,24.86c2.63,0,3.88,1.62,3.85,3.4,0,2-1.33,3.39-3.85,3.39s-3.82-1.38-3.85-3.39C119.84,26.48,121.12,24.86,123.75,24.86Zm-3,3.4a3,3,0,1,0,3.156-2.836c-.052,0-.1,0-.156,0a2.771,2.771,0,0,0-2.98,2.84Z"/><path class="a" d="M132.4,24.97h1.09l4.45,5.78h0V24.97h.9v6.57h-1.16l-4.38-5.66h0v5.66h-.87Z"/><rect class="a" x="43.01" y="20.97" width="95.84" height="0.35"/><path class="b" d="M0,18.39a18.42,18.42,0,0,0,36.84,0,18.809,18.809,0,0,0-.15-2.25l-5.25,3.67-.1-.15-1.7-2.58L11.77,29.59a11.8,11.8,0,0,1-1.19-.79L28.95,15.93l-2-2.62L8.21,26.47a11.983,11.983,0,0,1-.78-1.08L26.24,12.22,24.36,9.54,6.01,22.39a12.66,12.66,0,0,1-.36-1.38l18-12.56L21.77,5.77l5.17-3.65A18.172,18.172,0,0,0,18.41,0,18.421,18.421,0,0,0,0,18.39ZM15.39,31.05,31.31,19.9a2.2,2.2,0,0,1-.09.76A13,13,0,0,1,16.175,31.226l-.035-.006A6.005,6.005,0,0,1,15.39,31.05ZM5.46,17.16a5.469,5.469,0,0,1,.12-1A13,13,0,0,1,20.609,5.571l.051.009c.34.06.67.15,1,.23Z"/><path class="b" d="M30.84,14.61l4.65-3.4c.19.42.35.85.5,1.28L31.18,16A11.268,11.268,0,0,0,30.84,14.61Z"/><path class="b" d="M25.24,7.32l4.77-3.49a11.051,11.051,0,0,1,1,.91L26.37,8.13A13.594,13.594,0,0,0,25.24,7.32Z"/><path class="b" d="M28.74,10.49,33.2,7.22c.27.35.52.72.76,1.09L29.5,11.59A10.241,10.241,0,0,0,28.74,10.49Z"/></svg>`
+	fmt.Fprintf(w, svg)
+}
+
+func faviconHandler(w http.ResponseWriter, r *http.Request) {
+	// For now, return empty favicon. In production, you'd serve the actual icon file
+	w.Header().Set("Content-Type", "image/x-icon")
+	w.Header().Set("Cache-Control", "public, max-age=31536000")
+	w.WriteHeader(http.StatusOK)
 }

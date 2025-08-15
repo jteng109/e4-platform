@@ -1,0 +1,43 @@
+{
+  "name": "Custom Portal Theme",
+  "description": "Custom authentication portal theme with purple gradient",
+  "author": "Your Organization",
+  "version": "1.0.0",
+  "logo": {
+    "text": "🏠 Secure Portal",
+    "showText": true
+  },
+  "labels": {
+    "title": "Secure Portal Login",
+    "welcomeMessage": "Welcome to your secure application portal",
+    "usernameLabel": "Username",
+    "passwordLabel": "Password",
+    "signInLabel": "Sign In",
+    "rememberMeLabel": "Keep me signed in",
+    "forgotPasswordLabel": "Forgot password?",
+    "registerLabel": "Create account",
+    "totpLabel": "Verification Code",
+    "errorInvalidCredentials": "Invalid username or password",
+    "errorSessionExpired": "Your session has expired. Please sign in again."
+  },
+  "features": {
+    "rememberMe": true,
+    "resetPassword": true,
+    "registration": false,
+    "theme": "light"
+  },
+  "footer": {
+    "showPoweredBy": false,
+    "customText": "© 2025 Your Organization | Secured Authentication",
+    "links": [
+      {
+        "text": "Privacy Policy",
+        "url": "/privacy"
+      },
+      {
+        "text": "Terms of Service",
+        "url": "/terms"
+      }
+    ]
+  }
+}
