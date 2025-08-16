@@ -155,21 +155,9 @@ func seedLLDAPGroups() {
 	// Load groups from configuration file
 	config, err := loadGroupConfig()
 	if err != nil {
-		log.Printf("Failed to load group configuration: %v", err)
-		log.Println("Using default groups as fallback")
-		// Fallback to default groups if config fails
-		config = &GroupConfig{
-			Groups: []Group{
-				{Name: "grafana_admin", DisplayName: "Grafana Administrators"},
-				{Name: "grafana_editor", DisplayName: "Grafana Editors"},
-				{Name: "grafana_viewer", DisplayName: "Grafana Viewers"},
-				{Name: "jupyter_admin", DisplayName: "Jupyter Administrators"},
-				{Name: "jupyter_user", DisplayName: "Jupyter Users"},
-				{Name: "app_developers", DisplayName: "Application Developers"},
-				{Name: "app_viewers", DisplayName: "Application Viewers"},
-				{Name: "portal_admin", DisplayName: "Portal Administrators"},
-			},
-		}
+		log.Printf("CRITICAL: Failed to load group configuration: %v", err)
+		log.Println("LLDAP group seeding cannot proceed without groups.yml")
+		return
 	}
 
 	log.Printf("Loaded %d groups from configuration", len(config.Groups))
@@ -388,7 +376,7 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		Icon:        "🔐",
 	})
 
-	// If we have a config, use it to determine app access
+	// If config is loaded, use it to determine app access
 	if config != nil {
 		// Create a map of which apps the user can access
 		userApps := make(map[string]bool)
@@ -429,58 +417,8 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	} else {
-		// Fallback to hardcoded logic if config loading failed
-		// Check for any Jupyter-related groups
-		if userGroups["jupyter_admin"] || userGroups["jupyter_user"] {
-			apps = append(apps, App{
-				Name:        "JupyterLab",
-				Description: "Shared Jupyter notebook environment for data science and analysis",
-				URL:         fmt.Sprintf("https://jupyter.%s", hostBase),
-				Icon:        "📓",
-			})
-		}
-
-		// Check for any Grafana-related groups
-		if userGroups["grafana_admin"] || userGroups["grafana_editor"] || userGroups["grafana_viewer"] {
-			apps = append(apps, App{
-				Name:        "Grafana",
-				Description: "Data visualization and monitoring dashboards with full SSO integration",
-				URL:         fmt.Sprintf("https://grafana.%s", hostBase),
-				Icon:        "📊",
-			})
-		}
-
-		// Sample apps for developers and viewers
-		if userGroups["app_developers"] || userGroups["app_viewers"] {
-			apps = append(apps, App{
-				Name:        "Sample App 1",
-				Description: "Whoami application showing request headers and server information",
-				URL:         fmt.Sprintf("https://app1.%s", hostBase),
-				Icon:        "🔍",
-			})
-			apps = append(apps, App{
-				Name:        "Sample App 3",
-				Description: "Static HTML demo application for testing authentication flow",
-				URL:         fmt.Sprintf("https://app3.%s", hostBase),
-				Icon:        "📄",
-			})
-		}
-
-		// Admin-only apps
-		if userGroups["lldap_admin"] || userGroups["portal_admin"] {
-			apps = append(apps, App{
-				Name:        "Traefik Dashboard",
-				Description: "Reverse proxy and load balancer dashboard for monitoring routes and services",
-				URL:         fmt.Sprintf("https://traefik.%s", hostBase),
-				Icon:        "🚦",
-			})
-			apps = append(apps, App{
-				Name:        "LLDAP Admin",
-				Description: "User and group management interface for LDAP directory",
-				URL:         fmt.Sprintf("https://ldap.%s", hostBase),
-				Icon:        "👥",
-			})
-		}
+		// Config loading failed - show error message to admin
+		log.Printf("ERROR: Could not load groups configuration - no apps will be shown")
 	}
 
 	// Sort apps alphabetically by name (but keep Authelia Portal first)
