@@ -66,36 +66,48 @@ access_control:
     - domain: auth.127.0.0.1.nip.io
       policy: bypass
     
-    # LLDAP admin interface - only lldap_admin group
+    # LLDAP admin interface - admin groups
     - domain: ldap.127.0.0.1.nip.io
       policy: one_factor
-      subject: "group:lldap_admin"
+      subject:
+        - "group:lldap_admin"
+        - "group:portal_admin"
     
-    # Traefik dashboard - lldap_admin only
+    # Traefik dashboard - admin groups
     - domain: traefik.127.0.0.1.nip.io
       policy: one_factor
-      subject: "group:lldap_admin"
+      subject:
+        - "group:lldap_admin"
+        - "group:portal_admin"
     
-    # Grafana - grafana group members
+    # Grafana - any grafana group members
     - domain: grafana.127.0.0.1.nip.io
       policy: one_factor
-      subject: "group:grafana"
+      subject:
+        - "group:grafana_admin"
+        - "group:grafana_editor"
+        - "group:grafana_viewer"
     
-    # Jupyter - jupyter group members
+    # Jupyter - any jupyter group members
     - domain: jupyter.127.0.0.1.nip.io
       policy: one_factor
-      subject: "group:jupyter"
+      subject:
+        - "group:jupyter_admin"
+        - "group:jupyter_user"
     
     # Home portal - all authenticated users
     - domain: home.127.0.0.1.nip.io
       policy: one_factor
     
-    # Sample apps - lldap_admin for now
+    # Sample apps - app developers and viewers
     - domain: 
         - app1.127.0.0.1.nip.io
         - app3.127.0.0.1.nip.io
       policy: one_factor
-      subject: "group:lldap_admin"
+      subject:
+        - "group:app_developers"
+        - "group:app_viewers"
+        - "group:lldap_admin"
 
 session:
   name: authelia_session
