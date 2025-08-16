@@ -48,6 +48,7 @@ const htmlTemplate = `
             <div class="user-info">
                 <img src="/api/avatar/{{.User}}" alt="Avatar" class="user-avatar">
                 <span class="username">{{.User}}</span>
+                <a href="/about" class="about-link">About</a>
                 <a href="https://auth.{{.HostBase}}/logout" class="logout-btn">Logout</a>
             </div>
             {{end}}
@@ -97,6 +98,7 @@ func main() {
 
 	// API handlers
 	http.HandleFunc("/", homeHandler)
+	http.HandleFunc("/about", aboutHandler)
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/logo.svg", logoHandler)
 	http.HandleFunc("/favicon.ico", faviconHandler)
@@ -198,6 +200,196 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tmpl, err := template.New("home").Parse(htmlTemplate)
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := tmpl.Execute(w, data); err != nil {
+		http.Error(w, "Render error", http.StatusInternalServerError)
+		return
+	}
+}
+
+func aboutHandler(w http.ResponseWriter, r *http.Request) {
+	user := r.Header.Get("Remote-User")
+	if user == "" {
+		user = "Guest"
+	}
+
+	hostBase := os.Getenv("HOST_BASE")
+	if hostBase == "" {
+		hostBase = "127.0.0.1.nip.io:7443"
+	}
+
+	aboutHTML := `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - Emerald v4</title>
+    <link rel="icon" type="image/jpeg" href="/favicon.ico">
+    <link rel="stylesheet" href="/static/css/emerald.css">
+    <style>
+        .about-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .about-content {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+        .architecture-diagram {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .architecture-diagram img {
+            max-width: 100%;
+            height: auto;
+        }
+        .about-content h2 {
+            color: #244957;
+            margin-bottom: 1rem;
+        }
+        .about-content h3 {
+            color: #007997;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .about-content p, .about-content li {
+            color: #5f6062;
+            line-height: 1.6;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 2rem;
+            color: #007997;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back-link:hover {
+            color: #244957;
+        }
+        .tech-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .tech-item {
+            padding: 0.5rem;
+            background: #f5f5f5;
+            border-left: 3px solid #7FBE41;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo-container">
+                <img src="/logo.svg" alt="Greenlight Innovation" class="logo">
+                <h1>Emerald</h1>
+            </div>
+            <div class="user-info">
+                <img src="/api/avatar/{{.User}}" alt="Avatar" class="user-avatar">
+                <span class="username">{{.User}}</span>
+                <a href="https://auth.{{.HostBase}}/logout" class="logout-btn">Logout</a>
+            </div>
+        </div>
+    </header>
+    
+    <main>
+        <div class="about-container">
+            <a href="/" class="back-link">← Back to Home</a>
+            
+            <div class="about-content">
+                <h2>About Emerald v4 Platform</h2>
+                <p>
+                    <strong>Emerald v4</strong> is GreenLight Innovation's integrated application platform, providing secure, 
+                    single sign-on access to various internal tools and services. Built with modern DevOps practices and 
+                    security-first principles, this platform ensures seamless authentication and authorization across all 
+                    integrated applications.
+                </p>
+
+                <h3>Key Features</h3>
+                <ul>
+                    <li><strong>Single Sign-On (SSO):</strong> Authenticate once to access all authorized applications</li>
+                    <li><strong>Role-Based Access Control:</strong> Applications are displayed based on your group memberships</li>
+                    <li><strong>User Avatar Support:</strong> Personalized avatars from LLDAP user profiles</li>
+                    <li><strong>Secure Architecture:</strong> All traffic is encrypted and authenticated through Authelia</li>
+                    <li><strong>Container-Based Deployment:</strong> Fully containerized with Docker for easy scaling</li>
+                </ul>
+
+                <h3>Technology Stack</h3>
+                <div class="tech-list">
+                    <div class="tech-item"><strong>Traefik:</strong> Reverse proxy and load balancer</div>
+                    <div class="tech-item"><strong>Authelia:</strong> Authentication and authorization server</div>
+                    <div class="tech-item"><strong>LLDAP:</strong> Lightweight LDAP directory service</div>
+                    <div class="tech-item"><strong>Redis:</strong> Session storage and caching</div>
+                    <div class="tech-item"><strong>Grafana:</strong> Monitoring and observability</div>
+                    <div class="tech-item"><strong>JupyterLab:</strong> Data science environment</div>
+                    <div class="tech-item"><strong>Go:</strong> Custom webapp backend</div>
+                    <div class="tech-item"><strong>Docker:</strong> Container orchestration</div>
+                </div>
+
+                <h3>Security Features</h3>
+                <ul>
+                    <li>HTTPS/TLS encryption for all connections</li>
+                    <li>Forward authentication middleware on all protected routes</li>
+                    <li>LDAP-based user authentication with secure password policies</li>
+                    <li>OAuth2/OIDC support for modern authentication flows</li>
+                    <li>Session management with Redis for secure token storage</li>
+                    <li>No direct exposure of backend services (LLDAP, Redis)</li>
+                </ul>
+
+                <h3>Access Control</h3>
+                <p>Your access to applications is determined by your LDAP group memberships:</p>
+                <ul>
+                    <li><strong>lldap_admin:</strong> Full administrative access to all applications</li>
+                    <li><strong>grafana:</strong> Access to Grafana monitoring dashboards</li>
+                    <li><strong>jupyter:</strong> Access to JupyterLab data science environment</li>
+                </ul>
+            </div>
+
+            <div class="architecture-diagram">
+                <h2>System Architecture</h2>
+                <p>The following diagram illustrates the complete system architecture and data flow:</p>
+                <img src="/static/architecture.svg" alt="System Architecture Diagram">
+                <p style="margin-top: 1rem; color: #5f6062; font-size: 0.9rem;">
+                    The architecture shows how all components interact, with Traefik as the entry point, 
+                    Authelia providing authentication middleware, and LLDAP serving as the user directory. 
+                    All applications are protected behind the authentication layer, ensuring secure access control.
+                </p>
+            </div>
+        </div>
+    </main>
+    
+    <footer>
+        <p>Greenlight Innovation - Emerald v4 Platform</p>
+    </footer>
+</body>
+</html>
+`
+
+	data := struct {
+		User     string
+		HostBase string
+	}{
+		User:     user,
+		HostBase: hostBase,
+	}
+
+	tmpl, err := template.New("about").Parse(aboutHTML)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return

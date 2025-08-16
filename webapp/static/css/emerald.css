@@ -103,6 +103,18 @@ h1 {
     display: inline-block;
 }
 
+.about-link {
+    color: var(--color-teal);
+    text-decoration: none;
+    font-size: 0.9rem;
+    padding: 0 0.5rem;
+    transition: color 0.3s ease;
+}
+
+.about-link:hover {
+    color: var(--color-green);
+}
+
 .logout-btn {
     position: absolute;
     top: 100%;

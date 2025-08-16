@@ -1,0 +1,145 @@
+# Emerald v4 - GreenLight Innovation Platform Architecture
+
+direction: right
+
+title: "System Architecture" {
+  near: top-center
+  shape: text
+  style.font-size: 28
+  style.bold: true
+}
+
+# External Access
+internet: "Internet\nUsers" {
+  shape: cloud
+  style.fill: "#e1f5fe"
+}
+
+# Traefik Layer
+traefik: "Traefik\nReverse Proxy" {
+  shape: hexagon
+  style.fill: "#7FBE41"
+  style.font-color: white
+  ports: "7080 (HTTP)\n7443 (HTTPS)\n7090 (Dashboard)"
+}
+
+# Authentication Layer
+auth_layer: "Authentication" {
+  authelia: "Authelia\nIdentity Provider" {
+    shape: rectangle
+    style.fill: "#244957"
+    style.font-color: white
+    features: "SSO\nOIDC\n2FA"
+  }
+  
+  lldap: "LLDAP\nDirectory Service" {
+    shape: cylinder
+    style.fill: "#007997"
+    style.font-color: white
+    features: "Users\nGroups\nAvatars"
+  }
+  
+  redis: "Redis\nSession Store" {
+    shape: cylinder
+    style.fill: "#DC382D"
+    style.font-color: white
+  }
+}
+
+# Applications Layer
+apps: "Applications" {
+  webapp: "Emerald Portal\n(Custom Webapp)" {
+    shape: rectangle
+    style.fill: "#80bc00"
+    style.font-color: white
+    features: "Dashboard\nApp Launcher\nAvatars"
+  }
+  
+  grafana: "Grafana\nMonitoring" {
+    shape: rectangle
+    style.fill: "#F46800"
+    style.font-color: white
+    features: "Metrics\nDashboards"
+  }
+  
+  jupyter: "JupyterLab\nData Science" {
+    shape: rectangle
+    style.fill: "#F37626"
+    style.font-color: white
+    features: "Notebooks\nAnalysis"
+  }
+  
+  app1: "Sample App 1\n(Whoami)" {
+    shape: rectangle
+    style.fill: "#5f6062"
+    style.font-color: white
+  }
+  
+  app3: "Sample App 3\n(Static HTML)" {
+    shape: rectangle
+    style.fill: "#5f6062"
+    style.font-color: white
+  }
+}
+
+# Network
+docker_network: "Docker Network\n(Internal)" {
+  shape: rectangle
+  style.fill: "#f5f5f5"
+  style.stroke-dash: 3
+}
+
+# Connections
+internet -> traefik: "HTTPS\n*.127.0.0.1.nip.io:7443"
+
+traefik -> auth_layer.authelia: "Forward Auth\nMiddleware" {
+  style.stroke: "#244957"
+  style.stroke-width: 2
+}
+
+traefik -> apps.webapp: "home.*.nip.io" {
+  style.stroke: "#80bc00"
+}
+traefik -> apps.grafana: "grafana.*.nip.io" {
+  style.stroke: "#F46800"
+}
+traefik -> apps.jupyter: "jupyter.*.nip.io" {
+  style.stroke: "#F37626"
+}
+traefik -> apps.app1: "app1.*.nip.io" {
+  style.stroke: "#5f6062"
+}
+traefik -> apps.app3: "app3.*.nip.io" {
+  style.stroke: "#5f6062"
+}
+
+# Auth connections
+auth_layer.authelia -> auth_layer.lldap: "LDAP\nAuth" {
+  style.stroke: "#007997"
+  style.stroke-width: 2
+}
+auth_layer.authelia -> auth_layer.redis: "Session\nStorage" {
+  style.stroke: "#DC382D"
+  style.stroke-width: 2
+}
+
+# App to LLDAP connections
+apps.webapp -> auth_layer.lldap: "GraphQL API\n(Avatars)" {
+  style.stroke: "#007997"
+  style.stroke-dash: 3
+}
+apps.grafana -> auth_layer.authelia: "OIDC/OAuth" {
+  style.stroke: "#244957"
+  style.stroke-dash: 3
+}
+
+# Legend
+legend: "Legend" {
+  near: bottom-right
+  shape: rectangle
+  style.fill: "#fafafa"
+  
+  auth_flow: "━━ Authentication Flow"
+  data_flow: "┅┅ Data/API Flow"
+  traffic: "── Traffic Routing"
+}
