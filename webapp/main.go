@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"html/template"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -42,7 +46,8 @@ const htmlTemplate = `
             </div>
             {{if .User}}
             <div class="user-info">
-                <span class="username">👤 {{.User}}</span>
+                <img src="/api/avatar/{{.User}}" alt="Avatar" class="user-avatar">
+                <span class="username">{{.User}}</span>
                 <a href="https://auth.{{.HostBase}}/logout" class="logout-btn">Logout</a>
             </div>
             {{end}}
@@ -95,6 +100,7 @@ func main() {
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/logo.svg", logoHandler)
 	http.HandleFunc("/favicon.ico", faviconHandler)
+	http.HandleFunc("/api/avatar/", avatarHandler)
 
 	log.Printf("Starting webapp on port %s", port)
 	if err := http.ListenAndServe(":"+port, nil); err != nil {
@@ -107,6 +113,9 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 	if user == "" {
 		user = "Guest"
 	}
+	
+	// Get user email from header (could be used for Gravatar fallback)
+	// userEmail := r.Header.Get("Remote-Email")
 
 	// Get user groups from header (Authelia provides this)
 	groupsHeader := r.Header.Get("Remote-Groups")
@@ -218,4 +227,122 @@ func faviconHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "image/x-icon")
 	w.Header().Set("Cache-Control", "public, max-age=31536000")
 	w.WriteHeader(http.StatusOK)
+}
+
+func avatarHandler(w http.ResponseWriter, r *http.Request) {
+	// Extract username from URL path: /api/avatar/{username}
+	username := strings.TrimPrefix(r.URL.Path, "/api/avatar/")
+	if username == "" {
+		http.Error(w, "Username required", http.StatusBadRequest)
+		return
+	}
+	
+	log.Printf("Avatar request for user: %s", username)
+
+	// First, let's try to login to LLDAP and get a JWT token using admin credentials
+	loginPayload := `{
+		"username": "admin",
+		"password": "adminpassword123"
+	}`
+
+	loginReq, err := http.NewRequest("POST", "http://lldap:17170/auth/simple/login", bytes.NewBuffer([]byte(loginPayload)))
+	if err != nil {
+		log.Printf("Error creating login request: %v", err)
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+	loginReq.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	loginResp, err := client.Do(loginReq)
+	if err != nil {
+		log.Printf("Error logging in to LLDAP: %v", err)
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+	defer loginResp.Body.Close()
+
+	// Extract JWT token from response
+	var loginResult struct {
+		Token string `json:"token"`
+	}
+	
+	loginBody, _ := io.ReadAll(loginResp.Body)
+	if err := json.Unmarshal(loginBody, &loginResult); err != nil {
+		log.Printf("Error parsing login response: %v", err)
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+
+	// Now query for the user's avatar using the JWT token
+	// Try to get more information about the user including avatar
+	query := fmt.Sprintf(`{
+		"query": "query { user(userId: \"%s\") { id displayName email avatar } }"
+	}`, username)
+
+	req, err := http.NewRequest("POST", "http://lldap:17170/api/graphql", bytes.NewBuffer([]byte(query)))
+	if err != nil {
+		log.Printf("Error creating GraphQL request: %v", err)
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+loginResult.Token)
+	
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error querying GraphQL: %v", err)
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	log.Printf("GraphQL response for user %s: %s", username, string(body))
+	
+	var result struct {
+		Data struct {
+			User struct {
+				ID          string  `json:"id"`
+				DisplayName string  `json:"displayName"`
+				Email       string  `json:"email"`
+				Avatar      *string `json:"avatar"`
+			} `json:"user"`
+		} `json:"data"`
+	}
+	
+	if err := json.Unmarshal(body, &result); err != nil {
+		log.Printf("Error parsing GraphQL response: %v, body: %s", err, string(body))
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+
+	if result.Data.User.Avatar == nil || *result.Data.User.Avatar == "" {
+		// No avatar found, use placeholder
+		log.Printf("No avatar found for user %s (avatar field is empty/nil)", username)
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+
+	// The avatar is already base64 encoded, decode it
+	avatarData, err := base64.StdEncoding.DecodeString(*result.Data.User.Avatar)
+	if err != nil {
+		log.Printf("Error decoding avatar: %v", err)
+		w.Header().Set("Location", fmt.Sprintf("https://ui-avatars.com/api/?name=%s&background=7FBE41&color=fff", username))
+		w.WriteHeader(http.StatusFound)
+		return
+	}
+
+	// Return the actual image
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.Write(avatarData)
 }

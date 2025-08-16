@@ -63,9 +63,7 @@ services:
     restart: unless-stopped
     networks:
       - net
-    ports:
-      - "3890:3890"    # LDAP port
-      - "17170:17170"  # Web UI port
+    # Ports removed - access only through reverse proxy
     volumes:
       - lldap_data:/data
     environment:
