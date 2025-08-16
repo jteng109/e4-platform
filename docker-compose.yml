@@ -73,6 +73,7 @@ services:
       - LLDAP_JWT_SECRET=supersecretjwtkey12345678901234567890
       - LLDAP_KEY_SEED=seedkey12345678901234567890123456789012
       - LLDAP_LDAP_BASE_DN=dc=example,dc=com
+      - LLDAP_LDAP_USER_PASS=${LLDAP_ADMIN_PASSWORD}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.lldap.rule=Host(`ldap.127.0.0.1.nip.io`)"
