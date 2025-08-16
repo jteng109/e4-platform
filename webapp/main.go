@@ -304,10 +304,17 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 	groupsHeader := r.Header.Get("Remote-Groups")
 	groups := strings.Split(groupsHeader, ",")
 
+	// Log user and groups for debugging
+	log.Printf("User: %s, Groups header: %s", user, groupsHeader)
+
 	// Create a map for easier group checking
 	userGroups := make(map[string]bool)
 	for _, group := range groups {
-		userGroups[strings.TrimSpace(group)] = true
+		trimmedGroup := strings.TrimSpace(group)
+		if trimmedGroup != "" {
+			userGroups[trimmedGroup] = true
+			log.Printf("  - Group: %s", trimmedGroup)
+		}
 	}
 
 	hostBase := os.Getenv("HOST_BASE")
@@ -327,7 +334,8 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 	})
 
 	// Show apps based on group membership
-	if userGroups["jupyter"] {
+	// Check for any Jupyter-related groups
+	if userGroups["jupyter_admin"] || userGroups["jupyter_user"] {
 		apps = append(apps, App{
 			Name:        "JupyterLab",
 			Description: "Shared Jupyter notebook environment for data science and analysis",
@@ -336,7 +344,8 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	if userGroups["grafana"] {
+	// Check for any Grafana-related groups
+	if userGroups["grafana_admin"] || userGroups["grafana_editor"] || userGroups["grafana_viewer"] {
 		apps = append(apps, App{
 			Name:        "Grafana",
 			Description: "Data visualization and monitoring dashboards with full SSO integration",
@@ -345,14 +354,8 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	// Admin-only apps
-	if userGroups["lldap_admin"] {
-		apps = append(apps, App{
-			Name:        "Traefik Dashboard",
-			Description: "Reverse proxy and load balancer dashboard for monitoring routes and services",
-			URL:         fmt.Sprintf("https://traefik.%s", hostBase),
-			Icon:        "🚦",
-		})
+	// Sample apps for developers and viewers
+	if userGroups["app_developers"] || userGroups["app_viewers"] {
 		apps = append(apps, App{
 			Name:        "Sample App 1",
 			Description: "Whoami application showing request headers and server information",
@@ -364,6 +367,16 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 			Description: "Static HTML demo application for testing authentication flow",
 			URL:         fmt.Sprintf("https://app3.%s", hostBase),
 			Icon:        "📄",
+		})
+	}
+
+	// Admin-only apps
+	if userGroups["lldap_admin"] || userGroups["portal_admin"] {
+		apps = append(apps, App{
+			Name:        "Traefik Dashboard",
+			Description: "Reverse proxy and load balancer dashboard for monitoring routes and services",
+			URL:         fmt.Sprintf("https://traefik.%s", hostBase),
+			Icon:        "🚦",
 		})
 		apps = append(apps, App{
 			Name:        "LLDAP Admin",
