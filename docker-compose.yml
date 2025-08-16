@@ -77,10 +77,10 @@ services:
       - LLDAP_LDAP_USER_PASS=${LLDAP_ADMIN_PASSWORD}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:17170/health"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.lldap.rule=Host(`ldap.127.0.0.1.nip.io`)"
@@ -95,6 +95,8 @@ services:
     restart: unless-stopped
     networks:
       - net
+    volumes:
+      - ./config/groups.yml:/config/groups.yml:ro
     env_file:
       - .env
     environment:

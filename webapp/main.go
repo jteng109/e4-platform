@@ -10,8 +10,11 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 type PageData struct {
@@ -51,6 +54,25 @@ type CreateGroupResponse struct {
 type LLDAPGroup struct {
 	Name        string
 	DisplayName string
+}
+
+// GroupConfig represents the structure of groups.yml
+type GroupConfig struct {
+	Groups []Group `yaml:"groups"`
+	Applications map[string]Application `yaml:"applications"`
+}
+
+type Group struct {
+	Name        string   `yaml:"name"`
+	DisplayName string   `yaml:"display_name"`
+	Description string   `yaml:"description"`
+	Access      []string `yaml:"access"`
+}
+
+type Application struct {
+	Name        string `yaml:"name"`
+	Subdomain   string `yaml:"subdomain"`
+	Description string `yaml:"description"`
 }
 
 const htmlTemplate = `
@@ -110,18 +132,47 @@ const htmlTemplate = `
 </html>
 `
 
-func seedLLDAPGroups() {
-	// Define the groups to create
-	groups := []LLDAPGroup{
-		{"grafana_admin", "Grafana Administrators"},
-		{"grafana_editor", "Grafana Editors"},
-		{"grafana_viewer", "Grafana Viewers"},
-		{"jupyter_admin", "Jupyter Administrators"},
-		{"jupyter_user", "Jupyter Users"},
-		{"app_developers", "Application Developers"},
-		{"app_viewers", "Application Viewers"},
-		{"portal_admin", "Portal Administrators"},
+func loadGroupConfig() (*GroupConfig, error) {
+	// Read the groups.yml file
+	data, err := os.ReadFile("/config/groups.yml")
+	if err != nil {
+		// Fallback to local path for development
+		data, err = os.ReadFile("./config/groups.yml")
+		if err != nil {
+			return nil, fmt.Errorf("failed to read groups.yml: %v", err)
+		}
 	}
+
+	var config GroupConfig
+	if err := yaml.Unmarshal(data, &config); err != nil {
+		return nil, fmt.Errorf("failed to parse groups.yml: %v", err)
+	}
+
+	return &config, nil
+}
+
+func seedLLDAPGroups() {
+	// Load groups from configuration file
+	config, err := loadGroupConfig()
+	if err != nil {
+		log.Printf("Failed to load group configuration: %v", err)
+		log.Println("Using default groups as fallback")
+		// Fallback to default groups if config fails
+		config = &GroupConfig{
+			Groups: []Group{
+				{Name: "grafana_admin", DisplayName: "Grafana Administrators"},
+				{Name: "grafana_editor", DisplayName: "Grafana Editors"},
+				{Name: "grafana_viewer", DisplayName: "Grafana Viewers"},
+				{Name: "jupyter_admin", DisplayName: "Jupyter Administrators"},
+				{Name: "jupyter_user", DisplayName: "Jupyter Users"},
+				{Name: "app_developers", DisplayName: "Application Developers"},
+				{Name: "app_viewers", DisplayName: "Application Viewers"},
+				{Name: "portal_admin", DisplayName: "Portal Administrators"},
+			},
+		}
+	}
+
+	log.Printf("Loaded %d groups from configuration", len(config.Groups))
 
 	lldapURL := "http://lldap:17170"
 	adminUser := "admin"
@@ -216,7 +267,7 @@ func seedLLDAPGroups() {
 	}
 
 	// Create each group
-	for _, group := range groups {
+	for _, group := range config.Groups {
 		createGroupQuery := fmt.Sprintf(`{"query": "mutation { createGroup(name: \"%s\") { id displayName } }"}`, 
 			group.Name)
 		
@@ -297,8 +348,12 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		user = "Guest"
 	}
 	
-	// Get user email from header (could be used for Gravatar fallback)
-	// userEmail := r.Header.Get("Remote-Email")
+	// Load group configuration
+	config, err := loadGroupConfig()
+	if err != nil {
+		log.Printf("Failed to load group configuration: %v", err)
+		// Continue with basic hardcoded setup as fallback
+	}
 
 	// Get user groups from header (Authelia provides this)
 	groupsHeader := r.Header.Get("Remote-Groups")
@@ -333,63 +388,129 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		Icon:        "🔐",
 	})
 
-	// Show apps based on group membership
-	// Check for any Jupyter-related groups
-	if userGroups["jupyter_admin"] || userGroups["jupyter_user"] {
-		apps = append(apps, App{
-			Name:        "JupyterLab",
-			Description: "Shared Jupyter notebook environment for data science and analysis",
-			URL:         fmt.Sprintf("https://jupyter.%s", hostBase),
-			Icon:        "📓",
-		})
+	// If we have a config, use it to determine app access
+	if config != nil {
+		// Create a map of which apps the user can access
+		userApps := make(map[string]bool)
+		
+		// Check each group the user belongs to
+		for _, group := range config.Groups {
+			if userGroups[group.Name] {
+				// User has this group, add all apps this group can access
+				for _, appName := range group.Access {
+					userApps[appName] = true
+				}
+			}
+		}
+		
+		// Define the app icons (could be moved to config later)
+		appIcons := map[string]string{
+			"grafana": "📊",
+			"jupyter": "📓",
+			"traefik": "🚦",
+			"lldap": "👥",
+			"app1": "🔍",
+			"app3": "📄",
+		}
+		
+		// Add apps the user has access to
+		for appKey, app := range config.Applications {
+			if userApps[appKey] {
+				icon := appIcons[appKey]
+				if icon == "" {
+					icon = "📱" // default icon
+				}
+				apps = append(apps, App{
+					Name:        app.Name,
+					Description: app.Description,
+					URL:         fmt.Sprintf("https://%s.%s", app.Subdomain, hostBase),
+					Icon:        icon,
+				})
+			}
+		}
+	} else {
+		// Fallback to hardcoded logic if config loading failed
+		// Check for any Jupyter-related groups
+		if userGroups["jupyter_admin"] || userGroups["jupyter_user"] {
+			apps = append(apps, App{
+				Name:        "JupyterLab",
+				Description: "Shared Jupyter notebook environment for data science and analysis",
+				URL:         fmt.Sprintf("https://jupyter.%s", hostBase),
+				Icon:        "📓",
+			})
+		}
+
+		// Check for any Grafana-related groups
+		if userGroups["grafana_admin"] || userGroups["grafana_editor"] || userGroups["grafana_viewer"] {
+			apps = append(apps, App{
+				Name:        "Grafana",
+				Description: "Data visualization and monitoring dashboards with full SSO integration",
+				URL:         fmt.Sprintf("https://grafana.%s", hostBase),
+				Icon:        "📊",
+			})
+		}
+
+		// Sample apps for developers and viewers
+		if userGroups["app_developers"] || userGroups["app_viewers"] {
+			apps = append(apps, App{
+				Name:        "Sample App 1",
+				Description: "Whoami application showing request headers and server information",
+				URL:         fmt.Sprintf("https://app1.%s", hostBase),
+				Icon:        "🔍",
+			})
+			apps = append(apps, App{
+				Name:        "Sample App 3",
+				Description: "Static HTML demo application for testing authentication flow",
+				URL:         fmt.Sprintf("https://app3.%s", hostBase),
+				Icon:        "📄",
+			})
+		}
+
+		// Admin-only apps
+		if userGroups["lldap_admin"] || userGroups["portal_admin"] {
+			apps = append(apps, App{
+				Name:        "Traefik Dashboard",
+				Description: "Reverse proxy and load balancer dashboard for monitoring routes and services",
+				URL:         fmt.Sprintf("https://traefik.%s", hostBase),
+				Icon:        "🚦",
+			})
+			apps = append(apps, App{
+				Name:        "LLDAP Admin",
+				Description: "User and group management interface for LDAP directory",
+				URL:         fmt.Sprintf("https://ldap.%s", hostBase),
+				Icon:        "👥",
+			})
+		}
 	}
 
-	// Check for any Grafana-related groups
-	if userGroups["grafana_admin"] || userGroups["grafana_editor"] || userGroups["grafana_viewer"] {
-		apps = append(apps, App{
-			Name:        "Grafana",
-			Description: "Data visualization and monitoring dashboards with full SSO integration",
-			URL:         fmt.Sprintf("https://grafana.%s", hostBase),
-			Icon:        "📊",
-		})
+	// Sort apps alphabetically by name (but keep Authelia Portal first)
+	var autheliaApp App
+	var otherApps []App
+	
+	for _, app := range apps {
+		if app.Name == "Authelia Portal" {
+			autheliaApp = app
+		} else {
+			otherApps = append(otherApps, app)
+		}
 	}
-
-	// Sample apps for developers and viewers
-	if userGroups["app_developers"] || userGroups["app_viewers"] {
-		apps = append(apps, App{
-			Name:        "Sample App 1",
-			Description: "Whoami application showing request headers and server information",
-			URL:         fmt.Sprintf("https://app1.%s", hostBase),
-			Icon:        "🔍",
-		})
-		apps = append(apps, App{
-			Name:        "Sample App 3",
-			Description: "Static HTML demo application for testing authentication flow",
-			URL:         fmt.Sprintf("https://app3.%s", hostBase),
-			Icon:        "📄",
-		})
+	
+	// Sort other apps alphabetically
+	sort.Slice(otherApps, func(i, j int) bool {
+		return otherApps[i].Name < otherApps[j].Name
+	})
+	
+	// Rebuild apps list with Authelia first, then sorted apps
+	sortedApps := []App{}
+	if autheliaApp.Name != "" {
+		sortedApps = append(sortedApps, autheliaApp)
 	}
-
-	// Admin-only apps
-	if userGroups["lldap_admin"] || userGroups["portal_admin"] {
-		apps = append(apps, App{
-			Name:        "Traefik Dashboard",
-			Description: "Reverse proxy and load balancer dashboard for monitoring routes and services",
-			URL:         fmt.Sprintf("https://traefik.%s", hostBase),
-			Icon:        "🚦",
-		})
-		apps = append(apps, App{
-			Name:        "LLDAP Admin",
-			Description: "User and group management interface for LDAP directory",
-			URL:         fmt.Sprintf("https://ldap.%s", hostBase),
-			Icon:        "👥",
-		})
-	}
+	sortedApps = append(sortedApps, otherApps...)
 
 	data := PageData{
 		Title:    "Emerald v4",
 		User:     user,
-		Apps:     apps,
+		Apps:     sortedApps,
 		HostBase: hostBase,
 	}
 

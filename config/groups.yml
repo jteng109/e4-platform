@@ -1,0 +1,103 @@
+# Central Group Configuration
+# This file defines all LLDAP groups and their access permissions
+# Used by both webapp (for creating groups) and documentation
+
+groups:
+  # Grafana access groups
+  - name: grafana_admin
+    display_name: Grafana Administrators
+    description: Full admin access to Grafana dashboards
+    access:
+      - grafana
+    
+  - name: grafana_editor
+    display_name: Grafana Editors
+    description: Can create and edit Grafana dashboards
+    access:
+      - grafana
+    
+  - name: grafana_viewer
+    display_name: Grafana Viewers
+    description: Read-only access to Grafana dashboards
+    access:
+      - grafana
+    
+  # Jupyter access groups
+  - name: jupyter_admin
+    display_name: Jupyter Administrators
+    description: Full admin access to Jupyter notebooks
+    access:
+      - jupyter
+    
+  - name: jupyter_user
+    display_name: Jupyter Users
+    description: Standard user access to Jupyter notebooks
+    access:
+      - jupyter
+    
+  # Application access groups
+  - name: app_developers
+    display_name: Application Developers
+    description: Developer access to sample applications
+    access:
+      - app1
+      - app3
+    
+  - name: app_viewers
+    display_name: Application Viewers
+    description: Read-only access to sample applications
+    access:
+      - app1
+      - app3
+    
+  # Admin groups
+  - name: portal_admin
+    display_name: Portal Administrators
+    description: Full access to administration interfaces
+    access:
+      - traefik
+      - lldap
+      
+  - name: lldap_admin
+    display_name: LLDAP Administrators
+    description: Built-in LLDAP admin group with full system access
+    access:
+      - traefik
+      - lldap
+      - app1
+      - app3
+      - grafana
+      - jupyter
+
+# Application URLs (for reference)
+# Note: URLs should not include https:// prefix or port - these are added by the webapp
+applications:
+  grafana:
+    name: Grafana
+    subdomain: grafana
+    description: Data visualization and monitoring dashboards
+    
+  jupyter:
+    name: JupyterLab
+    subdomain: jupyter
+    description: Jupyter notebook environment
+    
+  traefik:
+    name: Traefik Dashboard
+    subdomain: traefik
+    description: Reverse proxy dashboard
+    
+  lldap:
+    name: LLDAP Admin
+    subdomain: ldap
+    description: User and group management
+    
+  app1:
+    name: Sample App 1
+    subdomain: app1
+    description: Whoami test application
+    
+  app3:
+    name: Sample App 3
+    subdomain: app3
+    description: Static HTML demo application
