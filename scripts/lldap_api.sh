@@ -5,10 +5,10 @@
 
 LLDAP_URL="http://localhost:17170"
 ADMIN_USER="admin"
-# Load password from .env.passwords
+# Load password from .env
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ -f "$SCRIPT_DIR/../.env.passwords" ]; then
-    source "$SCRIPT_DIR/../.env.passwords"
+if [ -f "$SCRIPT_DIR/../.env" ]; then
+    source "$SCRIPT_DIR/../.env"
     ADMIN_PASS="${LLDAP_ADMIN_PASSWORD}"
 else
     ADMIN_PASS="admin"

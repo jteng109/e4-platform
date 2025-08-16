@@ -6,12 +6,12 @@
 echo "Waiting for LLDAP to be ready..."
 sleep 5
 
-# Load password from .env.passwords
+# Load password from .env
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ -f "$SCRIPT_DIR/../.env.passwords" ]; then
-    source "$SCRIPT_DIR/../.env.passwords"
+if [ -f "$SCRIPT_DIR/../.env" ]; then
+    source "$SCRIPT_DIR/../.env"
 else
-    echo "Error: .env.passwords file not found!"
+    echo "Error: .env file not found!"
     exit 1
 fi
 

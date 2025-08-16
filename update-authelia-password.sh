@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Load password from .env.passwords
-source .env.passwords
+# Load password from .env
+source .env
 
 # Update Authelia configuration with the password
 sed -i "s/password: '.*'/password: '${LLDAP_ADMIN_PASSWORD}'/" config/configuration.yml

@@ -22,8 +22,8 @@ class LLDAPClient:
             import os
             from dotenv import load_dotenv
             
-            # Try to load from .env.passwords
-            env_path = Path(__file__).parent.parent / '.env.passwords'
+            # Try to load from .env
+            env_path = Path(__file__).parent.parent / '.env'
             if env_path.exists():
                 load_dotenv(env_path)
                 password = os.getenv('LLDAP_ADMIN_PASSWORD', 'admin')
