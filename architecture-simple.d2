@@ -1,137 +1,148 @@
 # Emerald v4 Platform Architecture
 
-Users: "🌐 Internet Users" {
+Operators: "👤 Operators" {
   shape: person
   style.font-size: 18
   style.bold: true
 }
 
-# Main Entry Point
-Traefik: "Traefik\nReverse Proxy\n:7443 (HTTPS)" {
-  shape: hexagon
-  style.fill: "#7FBE41"
-  style.font-color: white
-  style.font-size: 16
+# Docker Container
+Docker: "🐳 Docker Environment" {
+  style.fill: "#f0f5ff"
+  style.stroke: "#2496ED"
+  style.stroke-width: 3
+  style.stroke-dash: 0
+  style.border-radius: 12
+  style.font-size: 20
   style.bold: true
-  width: 200
-  height: 120
-}
-
-# Authentication
-Auth: "Authentication Layer" {
-  style.fill: "#f0f8ff"
-  style.stroke: "#244957"
-  style.stroke-width: 2
-  style.border-radius: 8
   
-  Authelia: "Authelia\nSSO Provider" {
-    shape: rectangle
-    style.fill: "#244957"
+  # Main Entry Point
+  Traefik: "Traefik\nReverse Proxy\n:7443 (HTTPS)" {
+    shape: hexagon
+    style.fill: "#7FBE41"
     style.font-color: white
-    style.font-size: 14
-    width: 150
-    height: 80
-  }
-  
-  LLDAP: "LLDAP\nUser Directory" {
-    shape: cylinder
-    style.fill: "#007997"
-    style.font-color: white
-    style.font-size: 14
-    width: 150
-    height: 80
-  }
-  
-  Redis: "Redis\nSessions" {
-    shape: cylinder
-    style.fill: "#DC382D"
-    style.font-color: white
-    style.font-size: 14
-    width: 150
-    height: 80
-  }
-}
-
-# Applications
-Apps: "Applications" {
-  style.fill: "#f0fff0"
-  style.stroke: "#80bc00"
-  style.stroke-width: 2
-  style.border-radius: 8
-  
-  Portal: "Emerald Portal\nHome Dashboard" {
-    shape: rectangle
-    style.fill: "#80bc00"
-    style.font-color: white
-    style.font-size: 14
+    style.font-size: 16
     style.bold: true
-    width: 180
-    height: 80
+    width: 200
+    height: 120
   }
-  
-  Grafana: "Grafana\nMonitoring" {
-    shape: rectangle
-    style.fill: "#F46800"
-    style.font-color: white
-    style.font-size: 14
-    width: 150
-    height: 80
+
+  # Authentication
+  Auth: "Authentication Layer" {
+    style.fill: "#f0f8ff"
+    style.stroke: "#244957"
+    style.stroke-width: 2
+    style.border-radius: 8
+    
+    Authelia: "Authelia\nSSO Provider" {
+      shape: rectangle
+      style.fill: "#244957"
+      style.font-color: white
+      style.font-size: 14
+      width: 150
+      height: 80
+    }
+    
+    LLDAP: "LLDAP\nUser Directory" {
+      shape: cylinder
+      style.fill: "#007997"
+      style.font-color: white
+      style.font-size: 14
+      width: 150
+      height: 80
+    }
+    
+    Redis: "Redis\nSessions" {
+      shape: cylinder
+      style.fill: "#DC382D"
+      style.font-color: white
+      style.font-size: 14
+      width: 150
+      height: 80
+    }
   }
-  
-  Jupyter: "JupyterLab\nData Science" {
-    shape: rectangle
-    style.fill: "#F37626"
-    style.font-color: white
-    style.font-size: 14
-    width: 150
-    height: 80
+
+  # Applications
+  Apps: "Applications" {
+    style.fill: "#f0fff0"
+    style.stroke: "#80bc00"
+    style.stroke-width: 2
+    style.border-radius: 8
+    
+    Portal: "Emerald Portal\nHome Dashboard" {
+      shape: rectangle
+      style.fill: "#80bc00"
+      style.font-color: white
+      style.font-size: 14
+      style.bold: true
+      width: 180
+      height: 80
+    }
+    
+    Grafana: "Grafana\nMonitoring" {
+      shape: rectangle
+      style.fill: "#F46800"
+      style.font-color: white
+      style.font-size: 14
+      width: 150
+      height: 80
+    }
+    
+    Jupyter: "JupyterLab\nData Science" {
+      shape: rectangle
+      style.fill: "#F37626"
+      style.font-color: white
+      style.font-size: 14
+      width: 150
+      height: 80
+    }
   }
 }
 
 # Connections
-Users -> Traefik: "HTTPS\n*.127.0.0.1.nip.io" {
+Operators -> Docker.Traefik: "HTTPS\n*.127.0.0.1.nip.io" {
   style.stroke: "#333"
   style.stroke-width: 3
   style.font-size: 12
 }
 
-Traefik -> Auth.Authelia: "Forward Auth" {
+Docker.Traefik -> Docker.Auth.Authelia: "Forward Auth" {
   style.stroke: "#244957"
   style.stroke-width: 2
   style.font-size: 12
 }
 
-Auth.Authelia -> Auth.LLDAP: "LDAP Auth" {
+Docker.Auth.Authelia -> Docker.Auth.LLDAP: "LDAP Auth" {
   style.stroke: "#007997"
   style.stroke-width: 2
   style.font-size: 11
 }
 
-Auth.Authelia -> Auth.Redis: "Sessions" {
+Docker.Auth.Authelia -> Docker.Auth.Redis: "Sessions" {
   style.stroke: "#DC382D"
   style.stroke-width: 2
   style.font-size: 11
 }
 
-Traefik -> Apps.Portal: "home.*" {
+Docker.Traefik -> Docker.Apps.Portal: "home.*" {
   style.stroke: "#80bc00"
   style.stroke-width: 2
   style.font-size: 11
 }
 
-Traefik -> Apps.Grafana: "grafana.*" {
+Docker.Traefik -> Docker.Apps.Grafana: "grafana.*" {
   style.stroke: "#F46800"
   style.stroke-width: 2
   style.font-size: 11
 }
 
-Traefik -> Apps.Jupyter: "jupyter.*" {
+Docker.Traefik -> Docker.Apps.Jupyter: "jupyter.*" {
   style.stroke: "#F37626"
   style.stroke-width: 2
   style.font-size: 11
 }
 
-Apps.Portal -> Auth.LLDAP: "GraphQL\n(Avatars)" {
+Docker.Apps.Portal -> Docker.Auth.LLDAP: "GraphQL\n(Avatars)" {
   style.stroke: "#007997"
   style.stroke-dash: 3
   style.font-size: 11

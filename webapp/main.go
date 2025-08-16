@@ -399,9 +399,6 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
                         <li><strong>Applications:</strong> Protected behind authentication middleware</li>
                         <li><strong>Avatar System:</strong> Portal fetches user photos directly from LLDAP via GraphQL</li>
                     </ul>
-                    <p style="margin-top: 0.5rem; margin-bottom: 0; font-size: 0.9rem; color: #5f6062;">
-                        💡 <em>Click the diagram to open it in a new tab for better viewing</em>
-                    </p>
                 </div>
             </div>
         </div>
