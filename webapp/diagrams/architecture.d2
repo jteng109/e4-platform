@@ -15,12 +15,12 @@ internet: "Internet\nUsers" {
   style.fill: "#e1f5fe"
 }
 
-# Traefik Layer
-traefik: "Traefik\nReverse Proxy" {
+# Caddy Layer
+caddy: "Caddy\nReverse Proxy" {
   shape: hexagon
-  style.fill: "#7FBE41"
-  style.font-color: white
-  ports: "7080 (HTTP)\n7443 (HTTPS)\n7090 (Dashboard)"
+  style.fill: "#00D9FF"
+  style.font-color: "#1a1a1a"
+  ports: "7080 (HTTP)\n7443 (HTTPS)"
 }
 
 # Authentication Layer
@@ -90,26 +90,26 @@ docker_network: "Docker Network\n(Internal)" {
 }
 
 # Connections
-internet -> traefik: "HTTPS\n*.127.0.0.1.nip.io:7443"
+internet -> caddy: "HTTPS\n*.127.0.0.1.nip.io:7443"
 
-traefik -> auth_layer.authelia: "Forward Auth\nMiddleware" {
+caddy -> auth_layer.authelia: "Forward Auth" {
   style.stroke: "#244957"
   style.stroke-width: 2
 }
 
-traefik -> apps.webapp: "home.*.nip.io" {
+caddy -> apps.webapp: "home.*.nip.io" {
   style.stroke: "#80bc00"
 }
-traefik -> apps.grafana: "grafana.*.nip.io" {
+caddy -> apps.grafana: "grafana.*.nip.io" {
   style.stroke: "#F46800"
 }
-traefik -> apps.jupyter: "jupyter.*.nip.io" {
+caddy -> apps.jupyter: "jupyter.*.nip.io" {
   style.stroke: "#F37626"
 }
-traefik -> apps.app1: "app1.*.nip.io" {
+caddy -> apps.app1: "app1.*.nip.io" {
   style.stroke: "#5f6062"
 }
-traefik -> apps.app3: "app3.*.nip.io" {
+caddy -> apps.app3: "app3.*.nip.io" {
   style.stroke: "#5f6062"
 }
 

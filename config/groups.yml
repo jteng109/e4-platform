@@ -55,14 +55,12 @@ groups:
     display_name: Portal Administrators
     description: Full access to administration interfaces
     access:
-      - traefik
       - lldap
       
   - name: lldap_admin
     display_name: LLDAP Administrators
     description: Built-in LLDAP admin group with full system access
     access:
-      - traefik
       - lldap
       - app1
       - app3
@@ -81,11 +79,6 @@ applications:
     name: JupyterLab
     subdomain: jupyter
     description: Jupyter notebook environment
-    
-  traefik:
-    name: Traefik Dashboard
-    subdomain: traefik
-    description: Reverse proxy dashboard
     
   lldap:
     name: LLDAP Admin

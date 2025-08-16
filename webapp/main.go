@@ -637,8 +637,8 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
             <div class="architecture-diagram">
                 <h2>System Architecture</h2>
                 <p>The following diagram illustrates the complete system architecture and data flow:</p>
-                <a href="/static/architecture.svg" target="_blank" title="Click to view full size">
-                    <img src="/static/architecture.svg" alt="System Architecture Diagram">
+                <a href="/static/diagrams/architecture.svg" target="_blank" title="Click to view full size">
+                    <img src="/static/diagrams/architecture.svg" alt="System Architecture Diagram">
                 </a>
                 <div class="diagram-note">
                     <strong>📊 Architecture Overview:</strong>

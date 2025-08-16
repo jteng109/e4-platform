@@ -15,6 +15,7 @@ WORKDIR /root/
 
 COPY --from=builder /app/webapp .
 COPY static ./static
+COPY diagrams ./static/diagrams
 
 EXPOSE 8080
 

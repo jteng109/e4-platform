@@ -5,28 +5,21 @@ networks:
     driver: bridge
 
 services:
-  traefik:
-    image: traefik:v3.1
-    container_name: traefik
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
     restart: unless-stopped
     networks:
       - net
     ports:
       - "7080:80"
       - "7443:443"
-      - "7090:8080"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
-      - ./traefik/certs:/certs:ro
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.traefik.rule=Host(`traefik.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.traefik.service=api@internal"
-      - "traefik.http.routers.traefik.entrypoints=https"
-      - "traefik.http.routers.traefik.tls=true"
-      - "traefik.http.routers.traefik.middlewares=authelia@docker"
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - AUTHELIA_URL=http://authelia:9091
 
   authelia:
     image: authelia/authelia:latest
@@ -39,14 +32,6 @@ services:
       - ./config:/config
     environment:
       - TZ=America/New_York
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.authelia.rule=Host(`auth.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.authelia.entrypoints=https"
-      - "traefik.http.routers.authelia.tls=true"
-      - "traefik.http.middlewares.authelia.forwardauth.address=http://authelia:9091/api/authz/forward-auth"
-      - "traefik.http.middlewares.authelia.forwardauth.trustForwardHeader=true"
-      - "traefik.http.middlewares.authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Name,Remote-Email"
 
   redis:
     image: redis:alpine
@@ -81,13 +66,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.lldap.rule=Host(`ldap.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.lldap.entrypoints=https"
-      - "traefik.http.routers.lldap.tls=true"
-      - "traefik.http.routers.lldap.middlewares=authelia@docker"
-      - "traefik.http.services.lldap.loadbalancer.server.port=17170"
 
   webapp:
     build: ./webapp
@@ -105,12 +83,6 @@ services:
     depends_on:
       lldap:
         condition: service_healthy
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.webapp.rule=Host(`home.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.webapp.entrypoints=https"
-      - "traefik.http.routers.webapp.tls=true"
-      - "traefik.http.routers.webapp.middlewares=authelia@docker"
 
   app1:
     image: traefik/whoami
@@ -120,12 +92,6 @@ services:
       - net
     environment:
       - WHOAMI_NAME=Application-1
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.app1.rule=Host(`app1.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.app1.entrypoints=https"
-      - "traefik.http.routers.app1.tls=true"
-      - "traefik.http.routers.app1.middlewares=authelia@docker"
 
   grafana:
     image: grafana/grafana:latest
@@ -157,12 +123,6 @@ services:
       - GF_SERVER_ROOT_URL=https://grafana.127.0.0.1.nip.io:7443
     volumes:
       - grafana_data:/var/lib/grafana
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.grafana.rule=Host(`grafana.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.grafana.entrypoints=https"
-      - "traefik.http.routers.grafana.tls=true"
-      - "traefik.http.routers.grafana.middlewares=authelia@docker"
 
   app3:
     image: httpd:alpine
@@ -172,12 +132,6 @@ services:
       - net
     volumes:
       - ./app3/html:/usr/local/apache2/htdocs:ro
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.app3.rule=Host(`app3.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.app3.entrypoints=https"
-      - "traefik.http.routers.app3.tls=true"
-      - "traefik.http.routers.app3.middlewares=authelia@docker"
 
   jupyter:
     image: jupyter/datascience-notebook:latest
@@ -191,15 +145,10 @@ services:
       - JUPYTER_ENABLE_LAB=yes
       - JUPYTER_TOKEN=
     command: start-notebook.sh --NotebookApp.token='' --NotebookApp.password='' --NotebookApp.allow_origin='*' --NotebookApp.base_url='/' --NotebookApp.trust_xheaders=True
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.jupyter.rule=Host(`jupyter.127.0.0.1.nip.io`)"
-      - "traefik.http.routers.jupyter.entrypoints=https"
-      - "traefik.http.routers.jupyter.tls=true"
-      - "traefik.http.routers.jupyter.middlewares=authelia@docker"
-      - "traefik.http.services.jupyter.loadbalancer.server.port=8888"
 
 volumes:
   grafana_data:
   jupyter_data:
   lldap_data:
+  caddy_data:
+  caddy_config:
