@@ -63,7 +63,8 @@ services:
     restart: unless-stopped
     networks:
       - net
-    # Ports removed - access only through reverse proxy
+    ports:
+      - "17170:17170"
     volumes:
       - lldap_data:/data
     env_file:

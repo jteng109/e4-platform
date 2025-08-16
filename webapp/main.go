@@ -148,20 +148,29 @@ func seedLLDAPGroups() {
 	// Additional wait for LLDAP to fully initialize and create admin user
 	time.Sleep(10 * time.Second)
 
-	// Login to get token with retries
-	type GraphQLRequest struct {
-		Query string `json:"query"`
+	// Login to get token with retries using simple auth endpoint
+	type SimpleLoginRequest struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	
+	type SimpleLoginResponse struct {
+		Token        string `json:"token"`
+		RefreshToken string `json:"refreshToken"`
 	}
 	
 	var token string
-	loginMutation := fmt.Sprintf("mutation { login(username: \"%s\", password: \"%s\") { token } }", adminUser, adminPass)
-	reqBody, _ := json.Marshal(GraphQLRequest{Query: loginMutation})
+	loginReq := SimpleLoginRequest{
+		Username: adminUser,
+		Password: adminPass,
+	}
+	reqBody, _ := json.Marshal(loginReq)
 	
 	// Try login with retries
 	for retry := 0; retry < 5; retry++ {
 		log.Printf("Attempting login with user: %s (attempt %d/5)", adminUser, retry+1)
 		
-		resp, err := http.Post(lldapURL+"/api/graphql", "application/json", bytes.NewReader(reqBody))
+		resp, err := http.Post(lldapURL+"/auth/simple/login", "application/json", bytes.NewReader(reqBody))
 		if err != nil {
 			log.Printf("Failed to connect to LLDAP: %v", err)
 			time.Sleep(5 * time.Second)
@@ -184,20 +193,14 @@ func seedLLDAPGroups() {
 			continue
 		}
 
-		var loginResp LoginResponse
+		var loginResp SimpleLoginResponse
 		if err := json.Unmarshal(body, &loginResp); err != nil {
 			log.Printf("Failed to decode login response: %v, Body: %s", err, string(body))
 			time.Sleep(5 * time.Second)
 			continue
 		}
 
-		if len(loginResp.Errors) > 0 {
-			log.Printf("Login failed: %v, retrying...", loginResp.Errors)
-			time.Sleep(5 * time.Second)
-			continue
-		}
-
-		token = loginResp.Data.Login.Token
+		token = loginResp.Token
 		if token != "" {
 			log.Println("Successfully authenticated with LLDAP")
 			break
@@ -214,8 +217,8 @@ func seedLLDAPGroups() {
 
 	// Create each group
 	for _, group := range groups {
-		createGroupQuery := fmt.Sprintf(`{"query": "mutation { createGroup(name: \"%s\", displayName: \"%s\") { id displayName } }"}`, 
-			group.Name, group.DisplayName)
+		createGroupQuery := fmt.Sprintf(`{"query": "mutation { createGroup(name: \"%s\") { id displayName } }"}`, 
+			group.Name)
 		
 		req, err := http.NewRequest("POST", lldapURL+"/api/graphql", strings.NewReader(createGroupQuery))
 		if err != nil {
