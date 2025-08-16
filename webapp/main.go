@@ -45,10 +45,13 @@ const htmlTemplate = `
                 <h1>Emerald</h1>
             </div>
             {{if .User}}
+            <nav class="nav-links">
+                <a href="/" class="nav-link active">Home</a>
+                <a href="/about" class="nav-link">About</a>
+            </nav>
             <div class="user-info">
                 <img src="/api/avatar/{{.User}}" alt="Avatar" class="user-avatar">
                 <span class="username">{{.User}}</span>
-                <a href="/about" class="about-link">About</a>
                 <a href="https://auth.{{.HostBase}}/logout" class="logout-btn">Logout</a>
             </div>
             {{end}}
@@ -255,6 +258,22 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
         .architecture-diagram img {
             max-width: 100%;
             height: auto;
+            cursor: zoom-in;
+            transition: transform 0.3s ease;
+        }
+        .architecture-diagram img:hover {
+            transform: scale(1.02);
+        }
+        .diagram-note {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f0f8ff;
+            border-left: 3px solid #007997;
+            border-radius: 4px;
+            text-align: left;
+        }
+        .diagram-note strong {
+            color: #007997;
         }
         .about-content h2 {
             color: #244957;
@@ -300,6 +319,10 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
                 <img src="/logo.svg" alt="Greenlight Innovation" class="logo">
                 <h1>Emerald</h1>
             </div>
+            <nav class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/about" class="nav-link active">About</a>
+            </nav>
             <div class="user-info">
                 <img src="/api/avatar/{{.User}}" alt="Avatar" class="user-avatar">
                 <span class="username">{{.User}}</span>
@@ -364,12 +387,22 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
             <div class="architecture-diagram">
                 <h2>System Architecture</h2>
                 <p>The following diagram illustrates the complete system architecture and data flow:</p>
-                <img src="/static/architecture.svg" alt="System Architecture Diagram">
-                <p style="margin-top: 1rem; color: #5f6062; font-size: 0.9rem;">
-                    The architecture shows how all components interact, with Traefik as the entry point, 
-                    Authelia providing authentication middleware, and LLDAP serving as the user directory. 
-                    All applications are protected behind the authentication layer, ensuring secure access control.
-                </p>
+                <a href="/static/architecture.svg" target="_blank" title="Click to view full size">
+                    <img src="/static/architecture.svg" alt="System Architecture Diagram">
+                </a>
+                <div class="diagram-note">
+                    <strong>📊 Architecture Overview:</strong>
+                    <ul style="margin-top: 0.5rem; margin-bottom: 0;">
+                        <li><strong>Entry Point:</strong> All traffic enters through Traefik reverse proxy on port 7443</li>
+                        <li><strong>Authentication:</strong> Authelia validates all requests using LLDAP user directory</li>
+                        <li><strong>Session Management:</strong> Redis stores user sessions for fast access</li>
+                        <li><strong>Applications:</strong> Protected behind authentication middleware</li>
+                        <li><strong>Avatar System:</strong> Portal fetches user photos directly from LLDAP via GraphQL</li>
+                    </ul>
+                    <p style="margin-top: 0.5rem; margin-bottom: 0; font-size: 0.9rem; color: #5f6062;">
+                        💡 <em>Click the diagram to open it in a new tab for better viewing</em>
+                    </p>
+                </div>
             </div>
         </div>
     </main>

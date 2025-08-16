@@ -103,16 +103,29 @@ h1 {
     display: inline-block;
 }
 
-.about-link {
+.nav-links {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.nav-link {
     color: var(--color-teal);
     text-decoration: none;
     font-size: 0.9rem;
-    padding: 0 0.5rem;
-    transition: color 0.3s ease;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    transition: all 0.3s ease;
 }
 
-.about-link:hover {
-    color: var(--color-green);
+.nav-link:hover {
+    background: #f0f8ff;
+    color: var(--color-dark-blue);
+}
+
+.nav-link.active {
+    background: var(--color-green);
+    color: white;
 }
 
 .logout-btn {
