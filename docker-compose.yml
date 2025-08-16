@@ -66,13 +66,14 @@ services:
     # Ports removed - access only through reverse proxy
     volumes:
       - lldap_data:/data
+    env_file:
+      - .env.passwords
     environment:
       - TZ=America/New_York
       - LLDAP_JWT_SECRET=supersecretjwtkey12345678901234567890
       - LLDAP_KEY_SEED=seedkey12345678901234567890123456789012
       - LLDAP_LDAP_BASE_DN=dc=example,dc=com
       - LLDAP_LDAP_USER_EMAIL=admin@example.com
-      - LLDAP_LDAP_USER_PASS=adminpassword123
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.lldap.rule=Host(`ldap.127.0.0.1.nip.io`)"
@@ -87,6 +88,8 @@ services:
     restart: unless-stopped
     networks:
       - net
+    env_file:
+      - .env.passwords
     environment:
       - PORT=8080
       - HOST_BASE=127.0.0.1.nip.io:7443

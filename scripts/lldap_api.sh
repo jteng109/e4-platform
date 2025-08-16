@@ -5,7 +5,14 @@
 
 LLDAP_URL="http://localhost:17170"
 ADMIN_USER="admin"
-ADMIN_PASS="adminpassword123"
+# Load password from .env.passwords
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$SCRIPT_DIR/../.env.passwords" ]; then
+    source "$SCRIPT_DIR/../.env.passwords"
+    ADMIN_PASS="${LLDAP_ADMIN_PASSWORD}"
+else
+    ADMIN_PASS="admin"
+fi
 
 # Function to get JWT token
 get_token() {

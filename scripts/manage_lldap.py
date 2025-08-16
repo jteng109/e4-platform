@@ -12,10 +12,24 @@ from typing import Optional, Dict, List
 from pathlib import Path
 
 class LLDAPClient:
-    def __init__(self, url: str = "http://localhost:17170", username: str = "admin", password: str = "adminpassword123"):
+    def __init__(self, url: str = "http://localhost:17170", username: str = "admin", password: str = None):
         self.url = url
         self.graphql_url = f"{url}/api/graphql"
         self.username = username
+        
+        # Load password from env file if not provided
+        if password is None:
+            import os
+            from dotenv import load_dotenv
+            
+            # Try to load from .env.passwords
+            env_path = Path(__file__).parent.parent / '.env.passwords'
+            if env_path.exists():
+                load_dotenv(env_path)
+                password = os.getenv('LLDAP_ADMIN_PASSWORD', 'admin')
+            else:
+                password = 'admin'  # fallback
+        
         self.password = password
         self.token: Optional[str] = None
     

@@ -6,10 +6,19 @@
 echo "Waiting for LLDAP to be ready..."
 sleep 5
 
+# Load password from .env.passwords
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$SCRIPT_DIR/../.env.passwords" ]; then
+    source "$SCRIPT_DIR/../.env.passwords"
+else
+    echo "Error: .env.passwords file not found!"
+    exit 1
+fi
+
 # Source the API functions
 LLDAP_URL="http://localhost:17170"
 ADMIN_USER="admin"
-ADMIN_PASS="adminpassword123"
+ADMIN_PASS="${LLDAP_ADMIN_PASSWORD:-admin}"
 
 # Get authentication token
 get_token() {

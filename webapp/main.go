@@ -462,10 +462,16 @@ func avatarHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Avatar request for user: %s", username)
 
 	// First, let's try to login to LLDAP and get a JWT token using admin credentials
-	loginPayload := `{
+	// Get password from environment variable
+	adminPassword := os.Getenv("LLDAP_ADMIN_PASSWORD")
+	if adminPassword == "" {
+		adminPassword = "adminpassword123" // fallback for local dev
+	}
+	
+	loginPayload := fmt.Sprintf(`{
 		"username": "admin",
-		"password": "adminpassword123"
-	}`
+		"password": "%s"
+	}`, adminPassword)
 
 	loginReq, err := http.NewRequest("POST", "http://lldap:17170/auth/simple/login", bytes.NewBuffer([]byte(loginPayload)))
 	if err != nil {

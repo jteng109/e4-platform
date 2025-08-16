@@ -43,7 +43,7 @@ authentication_backend:
     permit_referrals: false
     permit_unauthenticated_bind: false
     user: 'uid=admin,ou=people,dc=example,dc=com'
-    password: 'adminpassword123'
+    password: 'admin123'
 
 access_control:
   default_policy: deny
@@ -226,6 +226,9 @@ storage:
   encryption_key: a_very_important_secret_key_change_me_please
   local:
     path: /config/db.sqlite3
+
+ntp:
+  disable_startup_check: true
 
 notifier:
   filesystem:
