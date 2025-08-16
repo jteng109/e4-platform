@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 )
 
 type PageData struct {
@@ -25,6 +26,31 @@ type App struct {
 	Description string
 	URL         string
 	Icon        string
+}
+
+// LLDAP types
+type LoginResponse struct {
+	Data struct {
+		Login struct {
+			Token string `json:"token"`
+		} `json:"login"`
+	} `json:"data"`
+	Errors []map[string]interface{} `json:"errors,omitempty"`
+}
+
+type CreateGroupResponse struct {
+	Data struct {
+		CreateGroup struct {
+			ID          int    `json:"id"`
+			DisplayName string `json:"displayName"`
+		} `json:"createGroup"`
+	} `json:"data"`
+	Errors []map[string]interface{} `json:"errors,omitempty"`
+}
+
+type LLDAPGroup struct {
+	Name        string
+	DisplayName string
 }
 
 const htmlTemplate = `
@@ -84,6 +110,152 @@ const htmlTemplate = `
 </html>
 `
 
+func seedLLDAPGroups() {
+	// Define the groups to create
+	groups := []LLDAPGroup{
+		{"grafana_admin", "Grafana Administrators"},
+		{"grafana_editor", "Grafana Editors"},
+		{"grafana_viewer", "Grafana Viewers"},
+		{"jupyter_admin", "Jupyter Administrators"},
+		{"jupyter_user", "Jupyter Users"},
+		{"app_developers", "Application Developers"},
+		{"app_viewers", "Application Viewers"},
+		{"portal_admin", "Portal Administrators"},
+	}
+
+	lldapURL := "http://lldap:17170"
+	adminUser := "admin"
+	adminPass := os.Getenv("LLDAP_ADMIN_PASSWORD")
+	if adminPass == "" {
+		adminPass = "admin123"
+	}
+
+	// Wait for LLDAP to be ready
+	log.Println("Waiting for LLDAP to be ready...")
+	for i := 0; i < 30; i++ {
+		resp, err := http.Get(lldapURL + "/health")
+		if err == nil && resp.StatusCode == 200 {
+			resp.Body.Close()
+			log.Println("LLDAP is ready")
+			break
+		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+		time.Sleep(2 * time.Second)
+	}
+
+	// Additional wait for LLDAP to fully initialize and create admin user
+	time.Sleep(10 * time.Second)
+
+	// Login to get token with retries
+	type GraphQLRequest struct {
+		Query string `json:"query"`
+	}
+	
+	var token string
+	loginMutation := fmt.Sprintf("mutation { login(username: \"%s\", password: \"%s\") { token } }", adminUser, adminPass)
+	reqBody, _ := json.Marshal(GraphQLRequest{Query: loginMutation})
+	
+	// Try login with retries
+	for retry := 0; retry < 5; retry++ {
+		log.Printf("Attempting login with user: %s (attempt %d/5)", adminUser, retry+1)
+		
+		resp, err := http.Post(lldapURL+"/api/graphql", "application/json", bytes.NewReader(reqBody))
+		if err != nil {
+			log.Printf("Failed to connect to LLDAP: %v", err)
+			time.Sleep(5 * time.Second)
+			continue
+		}
+		
+		// Read the response body
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil {
+			log.Printf("Failed to read response body: %v", err)
+			time.Sleep(5 * time.Second)
+			continue
+		}
+
+		// Check if response is empty
+		if len(body) == 0 {
+			log.Printf("Empty response from LLDAP login - status: %d, retrying...", resp.StatusCode)
+			time.Sleep(5 * time.Second)
+			continue
+		}
+
+		var loginResp LoginResponse
+		if err := json.Unmarshal(body, &loginResp); err != nil {
+			log.Printf("Failed to decode login response: %v, Body: %s", err, string(body))
+			time.Sleep(5 * time.Second)
+			continue
+		}
+
+		if len(loginResp.Errors) > 0 {
+			log.Printf("Login failed: %v, retrying...", loginResp.Errors)
+			time.Sleep(5 * time.Second)
+			continue
+		}
+
+		token = loginResp.Data.Login.Token
+		if token != "" {
+			log.Println("Successfully authenticated with LLDAP")
+			break
+		}
+		
+		log.Println("No token received, retrying...")
+		time.Sleep(5 * time.Second)
+	}
+	
+	if token == "" {
+		log.Println("Failed to authenticate with LLDAP after 5 attempts")
+		return
+	}
+
+	// Create each group
+	for _, group := range groups {
+		createGroupQuery := fmt.Sprintf(`{"query": "mutation { createGroup(name: \"%s\", displayName: \"%s\") { id displayName } }"}`, 
+			group.Name, group.DisplayName)
+		
+		req, err := http.NewRequest("POST", lldapURL+"/api/graphql", strings.NewReader(createGroupQuery))
+		if err != nil {
+			log.Printf("Failed to create request for group %s: %v", group.Name, err)
+			continue
+		}
+		
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		
+		client := &http.Client{}
+		resp, err := client.Do(req)
+		if err != nil {
+			log.Printf("Failed to create group %s: %v", group.Name, err)
+			continue
+		}
+		defer resp.Body.Close()
+
+		var createResp CreateGroupResponse
+		if err := json.NewDecoder(resp.Body).Decode(&createResp); err != nil {
+			log.Printf("Failed to decode response for group %s: %v", group.Name, err)
+			continue
+		}
+
+		if len(createResp.Errors) > 0 {
+			// Check if it's an "already exists" error
+			errorStr := fmt.Sprintf("%v", createResp.Errors)
+			if strings.Contains(errorStr, "already exists") {
+				log.Printf("Group already exists: %s", group.Name)
+			} else {
+				log.Printf("Error creating group %s: %v", group.Name, createResp.Errors)
+			}
+		} else {
+			log.Printf("Created group: %s (%s)", group.Name, group.DisplayName)
+		}
+	}
+
+	log.Println("LLDAP group seeding complete")
+}
+
 func main() {
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -94,6 +266,9 @@ func main() {
 	if hostBase == "" {
 		hostBase = "127.0.0.1.nip.io:7443"
 	}
+
+	// Seed LLDAP groups on startup
+	go seedLLDAPGroups()
 
 	// Serve static files
 	fs := http.FileServer(http.Dir("static"))

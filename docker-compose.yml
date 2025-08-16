@@ -74,6 +74,12 @@ services:
       - LLDAP_KEY_SEED=seedkey12345678901234567890123456789012
       - LLDAP_LDAP_BASE_DN=dc=example,dc=com
       - LLDAP_LDAP_USER_PASS=${LLDAP_ADMIN_PASSWORD}
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:17170/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.lldap.rule=Host(`ldap.127.0.0.1.nip.io`)"
@@ -93,6 +99,9 @@ services:
     environment:
       - PORT=8080
       - HOST_BASE=127.0.0.1.nip.io:7443
+    depends_on:
+      lldap:
+        condition: service_healthy
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.webapp.rule=Host(`home.127.0.0.1.nip.io`)"
