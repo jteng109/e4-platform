@@ -22,6 +22,7 @@ type PageData struct {
 	User     string
 	Apps     []App
 	HostBase string
+	Protocol string
 }
 
 type App struct {
@@ -306,7 +307,12 @@ func main() {
 
 	hostBase := os.Getenv("HOST_BASE")
 	if hostBase == "" {
-		hostBase = "127.0.0.1.nip.io:7443"
+		hostBase = "local.test"
+	}
+	
+	protocol := os.Getenv("PROTOCOL")
+	if protocol == "" {
+		protocol = "https"
 	}
 
 	// Seed LLDAP groups on startup
@@ -362,7 +368,12 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 
 	hostBase := os.Getenv("HOST_BASE")
 	if hostBase == "" {
-		hostBase = "127.0.0.1.nip.io:7443"
+		hostBase = "local.test"
+	}
+	
+	protocol := os.Getenv("PROTOCOL")
+	if protocol == "" {
+		protocol = "https"
 	}
 
 	// Start with empty apps list
@@ -372,7 +383,7 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 	apps = append(apps, App{
 		Name:        "Authelia Portal",
 		Description: "Authentication portal for managing your session and security settings",
-		URL:         fmt.Sprintf("https://auth.%s", hostBase),
+		URL:         fmt.Sprintf("%s://auth.%s", protocol, hostBase),
 		Icon:        "🔐",
 	})
 
@@ -411,7 +422,7 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 				apps = append(apps, App{
 					Name:        app.Name,
 					Description: app.Description,
-					URL:         fmt.Sprintf("https://%s.%s", app.Subdomain, hostBase),
+					URL:         fmt.Sprintf("%s://%s.%s", protocol, app.Subdomain, hostBase),
 					Icon:        icon,
 				})
 			}
@@ -450,6 +461,7 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		User:     user,
 		Apps:     sortedApps,
 		HostBase: hostBase,
+		Protocol: protocol,
 	}
 
 	tmpl, err := template.New("home").Parse(htmlTemplate)
@@ -473,7 +485,12 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
 
 	hostBase := os.Getenv("HOST_BASE")
 	if hostBase == "" {
-		hostBase = "127.0.0.1.nip.io:7443"
+		hostBase = "local.test"
+	}
+	
+	protocol := os.Getenv("PROTOCOL")
+	if protocol == "" {
+		protocol = "https"
 	}
 
 	aboutHTML := `
@@ -664,9 +681,11 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
 	data := struct {
 		User     string
 		HostBase string
+		Protocol string
 	}{
 		User:     user,
 		HostBase: hostBase,
+		Protocol: protocol,
 	}
 
 	tmpl, err := template.New("about").Parse(aboutHTML)

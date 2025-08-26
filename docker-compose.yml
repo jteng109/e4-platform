@@ -12,14 +12,15 @@ services:
     networks:
       - net
     ports:
-      - "7080:80"
-      - "7443:443"
+      - "80:80"
+      - "443:443"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     environment:
       - AUTHELIA_URL=http://authelia:9091
+      - BASE_DOMAIN=${BASE_DOMAIN}
 
   authelia:
     image: authelia/authelia:latest
@@ -79,7 +80,8 @@ services:
       - .env
     environment:
       - PORT=8080
-      - HOST_BASE=127.0.0.1.nip.io:7443
+      - HOST_BASE=${FULL_DOMAIN}
+      - PROTOCOL=${PROTOCOL}
     depends_on:
       lldap:
         condition: service_healthy
@@ -107,7 +109,7 @@ services:
       - GF_AUTH_GENERIC_OAUTH_CLIENT_ID=grafana
       - GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=insecure_secret
       - GF_AUTH_GENERIC_OAUTH_SCOPES=openid profile email groups
-      - GF_AUTH_GENERIC_OAUTH_AUTH_URL=https://auth.127.0.0.1.nip.io:7443/api/oidc/authorization
+      - GF_AUTH_GENERIC_OAUTH_AUTH_URL=https://auth.local.test/api/oidc/authorization
       - GF_AUTH_GENERIC_OAUTH_TOKEN_URL=http://authelia:9091/api/oidc/token
       - GF_AUTH_GENERIC_OAUTH_API_URL=http://authelia:9091/api/oidc/userinfo
       - GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH=preferred_username
@@ -120,7 +122,7 @@ services:
       - GF_AUTH_PROXY_HEADER_PROPERTY=username
       - GF_AUTH_PROXY_AUTO_SIGN_UP=true
       - GF_USERS_ALLOW_SIGN_UP=false
-      - GF_SERVER_ROOT_URL=https://grafana.127.0.0.1.nip.io:7443
+      - GF_SERVER_ROOT_URL=https://grafana.local.test
     volumes:
       - grafana_data:/var/lib/grafana
 
@@ -146,9 +148,103 @@ services:
       - JUPYTER_TOKEN=
     command: start-notebook.sh --NotebookApp.token='' --NotebookApp.password='' --NotebookApp.allow_origin='*' --NotebookApp.base_url='/' --NotebookApp.trust_xheaders=True
 
+  # Node-RED services
+  nodered:
+    image: nodered/node-red:latest
+    container_name: nodered
+    restart: unless-stopped
+    networks:
+      - net
+    volumes:
+      - ./nodered/data:/data
+    environment:
+      - TZ=America/New_York
+    depends_on:
+      - mosquitto
+      - timescaledb
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    networks:
+      - net
+    volumes:
+      - ./nodered/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg14
+    container_name: timescaledb
+    restart: unless-stopped
+    networks:
+      - net
+    environment:
+      - POSTGRES_USER=nodered
+      - POSTGRES_PASSWORD=nodered_password
+      - POSTGRES_DB=nodered_db
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+      - ./nodered/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nodered"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    restart: unless-stopped
+    networks:
+      - net
+    extra_hosts:
+      - "auth.local.test:host-gateway"
+      - "pgadmin.local.test:host-gateway"
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@example.com
+      - PGADMIN_DEFAULT_PASSWORD=pgadmin_password
+      - PGADMIN_DISABLE_POSTFIX=true
+      - PGADMIN_CONFIG_SERVER_MODE=True
+      - PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False
+      - PGADMIN_CONFIG_AUTHENTICATION_SOURCES=['oauth2', 'internal']
+      - PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER=True
+      - OAUTHLIB_INSECURE_TRANSPORT=1
+      - |
+        PGADMIN_CONFIG_OAUTH2_CONFIG=[{
+          "OAUTH2_NAME": "authelia",
+          "OAUTH2_DISPLAY_NAME": "Authelia",
+          "OAUTH2_CLIENT_ID": "pgadmin",
+          "OAUTH2_CLIENT_SECRET": "insecure_secret",
+          "OAUTH2_TOKEN_URL": "https://auth.local.test/api/oidc/token",
+          "OAUTH2_AUTHORIZATION_URL": "https://auth.local.test/api/oidc/authorization",
+          "OAUTH2_API_BASE_URL": "https://auth.local.test",
+          "OAUTH2_USERINFO_ENDPOINT": "https://auth.local.test/api/oidc/userinfo",
+          "OAUTH2_SERVER_METADATA_URL": "https://auth.local.test/.well-known/openid-configuration",
+          "OAUTH2_SCOPE": "openid email profile",
+          "OAUTH2_ICON": "fa-openid",
+          "OAUTH2_BUTTON_COLOR": "#007bff",
+          "OAUTH2_USERNAME_CLAIM": "email",
+          "OAUTH2_CHALLENGE_METHOD": "S256",
+          "OAUTH2_RESPONSE_TYPE": "code",
+          "OAUTH2_SSL_CERT_VERIFICATION": False,
+          "OAUTH2_AUTO_CREATE_USER": True
+        }]
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin_servers.json:/pgadmin4/servers.json
+      - ./pgadmin-config.py:/pgadmin4/config_local.py:ro
+    depends_on:
+      - timescaledb
+
 volumes:
   grafana_data:
   jupyter_data:
   lldap_data:
   caddy_data:
   caddy_config:
+  mosquitto_data:
+  mosquitto_log:
+  timescaledb_data:
+  pgadmin_data:

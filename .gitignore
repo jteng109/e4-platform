@@ -2,6 +2,22 @@
 redis/
 grafana_data/
 
+# Application data directories
+nodered/
+pgadmin_data/
+jupyter_data/
+lldap_data/
+mosquitto_data/
+mosquitto_log/
+timescaledb_data/
+
+# Generated files
+pgadmin-config.py
+caddy-root-ca.crt
+caddy-ca.crt
+*.html
+pgadmin_servers.json.backup
+
 # Authelia runtime files
 config/db.sqlite3
 config/notification.txt

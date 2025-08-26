@@ -6,12 +6,12 @@
 }
 
 # Auth portal - no auth required
-auth.127.0.0.1.nip.io {
+auth.{$BASE_DOMAIN:local.test} {
 	reverse_proxy authelia:9091
 }
 
 # Home portal - protected
-home.127.0.0.1.nip.io {
+home.{$BASE_DOMAIN:local.test} {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
@@ -20,7 +20,7 @@ home.127.0.0.1.nip.io {
 }
 
 # LLDAP Admin - protected and restricted to admin groups
-ldap.127.0.0.1.nip.io {
+ldap.{$BASE_DOMAIN:local.test} {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
@@ -29,7 +29,7 @@ ldap.127.0.0.1.nip.io {
 }
 
 # Grafana - protected
-grafana.127.0.0.1.nip.io {
+grafana.{$BASE_DOMAIN:local.test} {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
@@ -38,7 +38,7 @@ grafana.127.0.0.1.nip.io {
 }
 
 # Jupyter - protected
-jupyter.127.0.0.1.nip.io {
+jupyter.{$BASE_DOMAIN:local.test} {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
@@ -48,7 +48,7 @@ jupyter.127.0.0.1.nip.io {
 
 
 # Sample App 1 - protected
-app1.127.0.0.1.nip.io {
+app1.{$BASE_DOMAIN:local.test} {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
@@ -57,10 +57,24 @@ app1.127.0.0.1.nip.io {
 }
 
 # Sample App 3 - protected
-app3.127.0.0.1.nip.io {
+app3.{$BASE_DOMAIN:local.test} {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
 	}
 	reverse_proxy app3:80
+}
+
+# Node-RED - protected
+nodered.{$BASE_DOMAIN:local.test} {
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+	}
+	reverse_proxy nodered:1880
+}
+
+# pgAdmin (Database Admin) - uses its own OAuth2 authentication
+pgadmin.{$BASE_DOMAIN:local.test} {
+	reverse_proxy pgadmin:80
 }

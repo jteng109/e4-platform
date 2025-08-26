@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "TimescaleDB",
+      "Group": "Databases",
+      "Port": 5432,
+      "Username": "nodered",
+      "Host": "timescaledb",
+      "SSLMode": "prefer",
+      "MaintenanceDB": "nodered_db"
+    }
+  }
+}

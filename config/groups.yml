@@ -50,6 +50,27 @@ groups:
       - app1
       - app3
     
+  # Node-RED access groups
+  - name: nodered_admin
+    display_name: Node-RED Administrators
+    description: Full admin access to Node-RED flows and configuration
+    access:
+      - nodered
+      - pgadmin
+    
+  - name: nodered_user
+    display_name: Node-RED Users
+    description: Standard user access to Node-RED dashboards
+    access:
+      - nodered
+    
+  # Database access groups
+  - name: database_admin
+    display_name: Database Administrators
+    description: Database administration access
+    access:
+      - pgadmin
+  
   # Admin groups
   - name: portal_admin
     display_name: Portal Administrators
@@ -66,6 +87,8 @@ groups:
       - app3
       - grafana
       - jupyter
+      - nodered
+      - pgadmin
 
 # Application URLs (for reference)
 # Note: URLs should not include https:// prefix or port - these are added by the webapp
@@ -94,3 +117,13 @@ applications:
     name: Sample App 3
     subdomain: app3
     description: Static HTML demo application
+    
+  nodered:
+    name: Node-RED
+    subdomain: nodered
+    description: Flow-based programming for IoT and automation
+    
+  pgadmin:
+    name: pgAdmin
+    subdomain: pgadmin
+    description: PostgreSQL database management interface

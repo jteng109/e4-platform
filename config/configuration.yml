@@ -49,13 +49,13 @@ access_control:
   default_policy: deny
   rules:
     # Bypass for API endpoints
-    - domain: "*.127.0.0.1.nip.io"
+    - domain: "*.local.test"
       resources:
         - "^/api/authz.*"
       policy: bypass
     
     # Bypass for static assets
-    - domain: "home.127.0.0.1.nip.io"
+    - domain: "home.local.test"
       resources:
         - "^/static/.*"
         - "^/logo.svg"
@@ -63,25 +63,25 @@ access_control:
       policy: bypass
     
     # Authelia portal - everyone can access
-    - domain: auth.127.0.0.1.nip.io
+    - domain: auth.local.test
       policy: bypass
     
     # LLDAP admin interface - admin groups
-    - domain: ldap.127.0.0.1.nip.io
+    - domain: ldap.local.test
       policy: one_factor
       subject:
         - "group:lldap_admin"
         - "group:portal_admin"
     
     # Traefik dashboard - admin groups
-    - domain: traefik.127.0.0.1.nip.io
+    - domain: traefik.local.test
       policy: one_factor
       subject:
         - "group:lldap_admin"
         - "group:portal_admin"
     
     # Grafana - any grafana group members
-    - domain: grafana.127.0.0.1.nip.io
+    - domain: grafana.local.test
       policy: one_factor
       subject:
         - "group:grafana_admin"
@@ -89,24 +89,40 @@ access_control:
         - "group:grafana_viewer"
     
     # Jupyter - any jupyter group members
-    - domain: jupyter.127.0.0.1.nip.io
+    - domain: jupyter.local.test
       policy: one_factor
       subject:
         - "group:jupyter_admin"
         - "group:jupyter_user"
     
     # Home portal - all authenticated users
-    - domain: home.127.0.0.1.nip.io
+    - domain: home.local.test
       policy: one_factor
     
     # Sample apps - app developers and viewers
     - domain: 
-        - app1.127.0.0.1.nip.io
-        - app3.127.0.0.1.nip.io
+        - app1.local.test
+        - app3.local.test
       policy: one_factor
       subject:
         - "group:app_developers"
         - "group:app_viewers"
+        - "group:lldap_admin"
+    
+    # Node-RED - automation users
+    - domain: nodered.local.test
+      policy: one_factor
+      subject:
+        - "group:nodered_admin"
+        - "group:nodered_user"
+        - "group:lldap_admin"
+    
+    # pgAdmin (Database Admin) - database administrators
+    - domain: pgadmin.local.test
+      policy: one_factor
+      subject:
+        - "group:database_admin"
+        - "group:nodered_admin"
         - "group:lldap_admin"
 
 session:
@@ -115,9 +131,9 @@ session:
   expiration: 3600
   inactivity: 1800
   cookies:
-    - domain: 127.0.0.1.nip.io
-      authelia_url: https://auth.127.0.0.1.nip.io:7443
-      default_redirection_url: https://home.127.0.0.1.nip.io:7443
+    - domain: local.test
+      authelia_url: https://auth.local.test
+      default_redirection_url: https://home.local.test
       same_site: lax
   redis:
     host: redis
@@ -196,7 +212,6 @@ identity_providers:
         - introspection
         - userinfo
       allowed_origins:
-        - https://grafana.127.0.0.1.nip.io:7443
     clients:
       - client_id: grafana
         client_name: Grafana
@@ -206,7 +221,6 @@ identity_providers:
         require_pkce: true
         pkce_challenge_method: S256
         redirect_uris:
-          - https://grafana.127.0.0.1.nip.io:7443/login/generic_oauth
         scopes:
           - openid
           - profile
@@ -221,12 +235,32 @@ identity_providers:
         authorization_policy: one_factor
         require_pkce: false
         redirect_uris:
-          - https://jupyter.127.0.0.1.nip.io:7443/hub/oauth_callback
         scopes:
           - openid
           - profile
           - email
           - groups
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+      - client_id: pgadmin
+        client_name: pgAdmin
+        client_secret: '$pbkdf2-sha512$310000$c8p78n7pUMln0jzvd4aK4Q$JNRBzwAo0ek5qKn50cFzzvE9RXV88h1wJn5KGiHrD0YKtZaR/nCb2CJPOsKaPK0hjf.9yHxzQGZziziccp6Yng'  # The digest of 'insecure_secret'.
+        public: false
+        authorization_policy: one_factor
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        redirect_uris:
+          - https://pgadmin.local.test/oauth2/authorize
+        scopes:
+          - openid
+          - profile
+          - email
+          - groups
+        response_types:
+          - code
+        grant_types:
+          - authorization_code
+        access_token_signed_response_alg: none
         userinfo_signed_response_alg: none
         token_endpoint_auth_method: client_secret_basic
 
