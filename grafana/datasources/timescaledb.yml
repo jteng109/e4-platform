@@ -5,9 +5,10 @@ datasources:
     type: postgres
     access: proxy
     url: timescaledb:5432
-    database: nodered_db
     user: nodered
+    database: nodered_db
     jsonData:
+      database: nodered_db
       sslmode: 'disable'
       postgresVersion: 1400
       timescaledb: true
