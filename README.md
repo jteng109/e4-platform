@@ -159,9 +159,16 @@ The setup uses Caddy's automatic self-signed certificates. To trust them:
 3. Review Caddy logs: `docker logs caddy`
 
 ### Database Connections
-- TimescaleDB is accessible on port 5432
-- Default database: `nodered_db`
-- Connection configured in pgAdmin
+
+#### TimescaleDB/pgAdmin Connection
+If the TimescaleDB server doesn't appear automatically in pgAdmin, add it manually:
+- **Host:** `timescaledb`
+- **Port:** `5432`
+- **Database:** `nodered_db`  
+- **Username:** `nodered`
+- **Password:** `nodered_password`
+
+TimescaleDB is also accessible from the host on port 5432.
 
 ## Maintenance
 
