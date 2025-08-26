@@ -125,6 +125,8 @@ services:
       - GF_SERVER_ROOT_URL=https://grafana.local.test
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
 
   app3:
     image: httpd:alpine
