@@ -1,0 +1,76 @@
+/* Greenlight Innovation Custom Authelia Styling */
+
+/* Increase logo size - works for both PNG and SVG */
+.logo {
+    width: 250px !important;  /* Increased from default ~100px */
+    height: auto !important;
+    max-width: 300px !important;
+}
+
+/* Alternative selector for the logo */
+img[alt="Logo"],
+img[src*="logo"] {
+    width: 250px !important;
+    height: auto !important;
+    max-width: 300px !important;
+}
+
+/* SVG specific sizing */
+svg.logo,
+object[data*="logo"],
+embed[src*="logo"] {
+    width: 250px !important;
+    height: auto !important;
+}
+
+/* Login page logo specific */
+.login-logo,
+.auth-logo,
+[class*="logo"] img {
+    width: 200px !important;
+    height: auto !important;
+    max-width: 250px !important;
+}
+
+/* Ensure logo container has enough space */
+.logo-container,
+[class*="logo-container"] {
+    min-height: 80px !important;
+    margin-bottom: 20px !important;
+}
+
+/* Additional Greenlight Innovation brand colors */
+:root {
+    --color-green: #7FBE41;
+    --color-dark-blue: #244957;
+    --color-teal: #007997;
+}
+
+/* Style the login button with brand colors */
+.btn-primary,
+button[type="submit"] {
+    background: linear-gradient(135deg, #7FBE41 0%, #007997 100%) !important;
+    border: none !important;
+    transition: transform 0.2s ease !important;
+}
+
+.btn-primary:hover,
+button[type="submit"]:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 5px 15px rgba(127, 190, 65, 0.3) !important;
+}
+
+/* Style input fields */
+input:focus {
+    border-color: #7FBE41 !important;
+    box-shadow: 0 0 0 0.2rem rgba(127, 190, 65, 0.25) !important;
+}
+
+/* Links with brand color */
+a {
+    color: #007997 !important;
+}
+
+a:hover {
+    color: #7FBE41 !important;
+}
