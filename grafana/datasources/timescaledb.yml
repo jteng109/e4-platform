@@ -5,13 +5,14 @@ datasources:
     type: postgres
     access: proxy
     url: timescaledb:5432
-    database: nodered_db
     user: nodered
     secureJsonData:
       password: nodered_password
     jsonData:
+      database: nodered_db
       sslmode: disable
       postgresVersion: 1400 # PostgreSQL 14.x compatible
       timescaledb: true
     editable: true
     isDefault: true
+    uid: timescaledb-uid
