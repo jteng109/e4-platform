@@ -28,8 +28,6 @@ config_old2/
 authelia_old/
 authelia/
 
-# Certificates (contain private keys)
-traefik/certs/
 
 # OS files
 .DS_Store
