@@ -210,6 +210,7 @@ services:
       - PGADMIN_DISABLE_POSTFIX=true
       - PGADMIN_CONFIG_SERVER_MODE=True
       - PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False
+      - PGPASSFILE=/pgpass
       - PGADMIN_CONFIG_AUTHENTICATION_SOURCES=['oauth2', 'internal']
       - PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER=True
       - OAUTHLIB_INSECURE_TRANSPORT=1
@@ -237,6 +238,7 @@ services:
       - pgadmin_data:/var/lib/pgadmin
       - ./pgadmin_servers.json:/pgadmin4/servers.json
       - ./pgadmin-config.py:/pgadmin4/config_local.py:ro
+      - ./pgpass:/pgpass:ro
     depends_on:
       - timescaledb
 

@@ -1,0 +1,3 @@
+# hostname:port:database:username:password
+timescaledb:5432:nodered_db:nodered:nodered_password
+timescaledb:5432:*:nodered:nodered_password
