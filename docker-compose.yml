@@ -207,13 +207,14 @@ services:
     environment:
       - PGADMIN_DEFAULT_EMAIL=admin@example.com
       - PGADMIN_DEFAULT_PASSWORD=pgadmin_password
+      - PGADMIN_SERVER_JSON_FILE=/pgadmin4/servers.json
       - PGADMIN_DISABLE_POSTFIX=true
       - PGADMIN_CONFIG_SERVER_MODE=True
       - PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False
       - PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION=False
       - PGADMIN_CONFIG_SERVER_MINIMUM_ROLE=False
       - PGPASSFILE=/pgpass
-      - PGADMIN_CONFIG_AUTHENTICATION_SOURCES=['oauth2', 'internal']
+      - PGADMIN_CONFIG_AUTHENTICATION_SOURCES=['oauth2']
       - PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER=True
       - OAUTHLIB_INSECURE_TRANSPORT=1
       - |
@@ -238,8 +239,8 @@ services:
         }]
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-      - ./pgadmin_servers.json:/pgadmin4/servers.json
-      - ./pgadmin-config.py:/pgadmin4/config_local.py:ro
+      - ./pgadmin_servers.json:/pgadmin4/servers.json:ro
+      - ./pgadmin_config.py:/pgadmin4/config_local.py:ro
       - ./pgpass:/pgpass:ro
     depends_on:
       - timescaledb
