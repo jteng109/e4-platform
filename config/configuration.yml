@@ -1,4 +1,4 @@
-theme: light  # Options: light, dark, grey, auto
+theme: dark  # Options: light, dark, grey, auto
 
 # Privacy policy configuration
 privacy_policy:
@@ -8,6 +8,7 @@ privacy_policy:
 
 server:
   address: 'tcp://0.0.0.0:9091'
+  asset_path: '/config/assets'
   endpoints:
     authz:
       forward-auth:
