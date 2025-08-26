@@ -221,6 +221,7 @@ identity_providers:
         authorization_policy: one_factor
         require_pkce: true
         pkce_challenge_method: S256
+        pre_configured_consent_duration: 1y
         redirect_uris:
         scopes:
           - openid
@@ -250,6 +251,7 @@ identity_providers:
         authorization_policy: one_factor
         require_pkce: true
         pkce_challenge_method: 'S256'
+        pre_configured_consent_duration: 1y
         redirect_uris:
           - https://pgadmin.local.test/oauth2/authorize
         scopes:
