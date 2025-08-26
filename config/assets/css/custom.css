@@ -1,35 +1,61 @@
 /* Greenlight Innovation Custom Authelia Styling */
 
-/* Increase logo size - works for both PNG and SVG */
-.logo {
-    width: 250px !important;  /* Increased from default ~100px */
-    height: auto !important;
-    max-width: 300px !important;
+/* White background theme */
+body {
+    background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 100%) !important;
 }
 
-/* Alternative selector for the logo */
-img[alt="Logo"],
-img[src*="logo"] {
-    width: 250px !important;
-    height: auto !important;
-    max-width: 300px !important;
+/* Login card with clean white background */
+.MuiPaper-root {
+    background-color: #ffffff !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1) !important;
 }
 
-/* SVG specific sizing */
-svg.logo,
-object[data*="logo"],
-embed[src*="logo"] {
-    width: 250px !important;
-    height: auto !important;
+/* Dark text for white background */
+.MuiTypography-root {
+    color: #244957 !important; /* Dark blue from brand colors */
 }
 
-/* Login page logo specific */
-.login-logo,
-.auth-logo,
-[class*="logo"] img {
-    width: 200px !important;
-    height: auto !important;
-    max-width: 250px !important;
+/* Input fields styling */
+.MuiInputBase-root {
+    background-color: #f8f9fa !important;
+    color: #244957 !important;
+}
+
+.MuiInputLabel-root {
+    color: #244957 !important;
+}
+
+/* Override dark theme backgrounds */
+.MuiBox-root {
+    background-color: transparent !important;
+}
+
+/* Force ALL images with Logo alt or logo in src to display at proper size */
+img[alt="Logo"] {
+    width: 120px !important;
+    height: 120px !important;
+    max-width: none !important;
+    min-width: 120px !important;
+    display: block !important;
+    margin: 0 auto 20px !important;
+    object-fit: contain !important;
+}
+
+/* Target the specific MUI class */
+.tss-1bub037-icon {
+    width: 120px !important;
+    height: 120px !important;
+    max-width: none !important;
+    min-width: 120px !important;
+}
+
+/* Override any container restrictions */
+.MuiBox-root img,
+[class*="MuiBox"] img[alt="Logo"] {
+    width: 120px !important;
+    height: 120px !important;
+    max-width: none !important;
 }
 
 /* Ensure logo container has enough space */

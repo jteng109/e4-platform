@@ -1,4 +1,4 @@
-theme: dark  # Options: light, dark, grey, auto
+theme: light  # Options: light, dark, grey, auto
 
 # Privacy policy configuration
 privacy_policy:
