@@ -8,6 +8,7 @@ A comprehensive setup for running multiple web applications behind Caddy reverse
 - **Authelia**: Authentication and authorization server (branded as Emerald)
 - **LLDAP**: Lightweight LDAP server for user and group management
 - **TimescaleDB**: Time-series database for metrics
+- **InfluxDB**: Time-series database platform for metrics and monitoring
 - **Grafana**: Monitoring and visualization
 - **JupyterLab**: Data science environment
 - **pgAdmin**: Database management interface
@@ -22,6 +23,7 @@ All applications are accessible via subdomain URLs:
 - `https://auth.local.test` - Authelia login portal (Emerald branded)
 - `https://home.local.test` - Main portal with user-specific apps
 - `https://grafana.local.test` - Grafana monitoring
+- `https://influxdb.local.test` - InfluxDB time series database
 - `https://jupyter.local.test` - JupyterLab environment
 - `https://ldap.local.test` - LLDAP user management
 - `https://pgadmin.local.test` - pgAdmin database interface
@@ -35,7 +37,7 @@ All applications are accessible via subdomain URLs:
 Add to `/etc/hosts` (Linux/Mac) or `C:\Windows\System32\drivers\etc\hosts` (Windows):
 ```
 127.0.0.1    auth.local.test home.local.test grafana.local.test jupyter.local.test
-127.0.0.1    ldap.local.test pgadmin.local.test nodered.local.test
+127.0.0.1    ldap.local.test pgadmin.local.test nodered.local.test influxdb.local.test
 127.0.0.1    app1.local.test app3.local.test
 ```
 
@@ -65,6 +67,7 @@ docker-compose up -d
 - **pgAdmin:** Uses OAuth2 with Authelia (click "Login with Authelia")
 - **LLDAP:** admin / admin123
 - **Node-RED:** admin / admin123
+- **InfluxDB:** admin / admin123 (accessible via web UI)
 
 ## User and Group Management
 
@@ -74,6 +77,7 @@ Users are assigned to groups that control application access:
 - `grafana_admin`, `grafana_editor`, `grafana_viewer` - Grafana roles
 - `jupyter_admin`, `jupyter_user` - JupyterLab access
 - `database_admin` - pgAdmin access
+- `influxdb_admin`, `influxdb_user` - InfluxDB access
 - `nodered_admin`, `nodered_user` - Node-RED access
 - `app_developers`, `app_viewers` - Application access
 - `portal_admin` - Portal administration
@@ -169,6 +173,14 @@ If the TimescaleDB server doesn't appear automatically in pgAdmin, add it manual
 - **Password:** `nodered_password`
 
 TimescaleDB is also accessible from the host on port 5432.
+
+#### InfluxDB Connection
+InfluxDB 2.x is accessible at `https://influxdb.local.test` with:
+- **Organization:** `greenlight`
+- **Initial Bucket:** `metrics`
+- **Admin Token:** `supersecrettoken123` (for API access)
+
+InfluxDB is also accessible from the host on port 8086.
 
 ## Maintenance
 

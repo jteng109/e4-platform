@@ -71,6 +71,19 @@ groups:
     access:
       - pgadmin
   
+  # InfluxDB access groups
+  - name: influxdb_admin
+    display_name: InfluxDB Administrators
+    description: Full admin access to InfluxDB time series database
+    access:
+      - influxdb
+    
+  - name: influxdb_user
+    display_name: InfluxDB Users
+    description: Standard user access to InfluxDB dashboards and queries
+    access:
+      - influxdb
+  
   # Admin groups
   - name: portal_admin
     display_name: Portal Administrators
@@ -89,6 +102,7 @@ groups:
       - jupyter
       - nodered
       - pgadmin
+      - influxdb
 
 # Application URLs (for reference)
 # Note: URLs should not include https:// prefix or port - these are added by the webapp
@@ -127,3 +141,8 @@ applications:
     name: pgAdmin
     subdomain: pgadmin
     description: PostgreSQL database management interface
+    
+  influxdb:
+    name: InfluxDB
+    subdomain: influxdb
+    description: Time series database for metrics and monitoring

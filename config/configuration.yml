@@ -125,6 +125,14 @@ access_control:
         - "group:database_admin"
         - "group:nodered_admin"
         - "group:lldap_admin"
+    
+    # InfluxDB - time series database users
+    - domain: influxdb.local.test
+      policy: one_factor
+      subject:
+        - "group:influxdb_admin"
+        - "group:influxdb_user"
+        - "group:lldap_admin"
 
 session:
   name: authelia_session

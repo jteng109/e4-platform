@@ -78,3 +78,12 @@ nodered.{$BASE_DOMAIN:local.test} {
 pgadmin.{$BASE_DOMAIN:local.test} {
 	reverse_proxy pgadmin:80
 }
+
+# InfluxDB - protected with forward auth
+influxdb.{$BASE_DOMAIN:local.test} {
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+	}
+	reverse_proxy influxdb:8086
+}
