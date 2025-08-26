@@ -7,7 +7,9 @@
       "Username": "nodered",
       "Host": "timescaledb",
       "SSLMode": "prefer",
-      "MaintenanceDB": "nodered_db"
+      "MaintenanceDB": "nodered_db",
+      "Password": "nodered_password",
+      "SavePassword": true
     }
   }
 }
