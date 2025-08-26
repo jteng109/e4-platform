@@ -67,7 +67,7 @@ docker-compose up -d
 - **pgAdmin:** Uses OAuth2 with Authelia (click "Login with Authelia")
 - **LLDAP:** admin / admin123
 - **Node-RED:** admin / admin123
-- **InfluxDB:** admin / admin123 (accessible via web UI)
+- **InfluxDB:** admin / admin123 (requires separate login after Authelia)
 
 ## User and Group Management
 
