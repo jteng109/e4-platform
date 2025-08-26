@@ -1,6 +1,6 @@
 # Setting up InfluxDB in Node-RED
 
-The InfluxDB nodes have been installed in Node-RED, but need to be configured through the UI.
+The InfluxDB nodes have been installed and pre-configured with the admin token.
 
 ## Steps to Complete Setup:
 
@@ -8,19 +8,11 @@ The InfluxDB nodes have been installed in Node-RED, but need to be configured th
    - Go to `https://nodered.local.test`
    - Login with username: `admin`, password: `admin123`
 
-2. **Configure InfluxDB Connection:**
-   - Look for the purple InfluxDB nodes in the flows
-   - Double-click on any InfluxDB node
-   - Click the pencil icon next to "Server"
-   - Configure with these settings:
-     ```
-     Version: 2.0
-     URL: http://influxdb:8086
-     Token: supersecrettoken123
-     Organization: greenlight
-     Default Bucket: metrics
-     ```
-   - Click "Add" or "Update"
+2. **InfluxDB Connection is Pre-Configured:**
+   - The flows already have the token configured: `supersecrettoken123`
+   - Organization: `greenlight`
+   - Bucket: `metrics`
+   - The flows are writing to both databases in parallel
 
 3. **Update the Function Nodes:**
    The function nodes that prepare data for InfluxDB are already added but may need adjustment:
