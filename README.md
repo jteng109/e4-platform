@@ -1,161 +1,209 @@
-# Multi-App Docker Setup with Traefik and Authelia
+# Emerald Platform - Multi-App Docker Setup with Caddy and Authelia
 
-A comprehensive setup for running multiple web applications behind Traefik reverse proxy with Authelia authentication, all in Docker containers.
+A comprehensive setup for running multiple web applications behind Caddy reverse proxy with Authelia authentication, LLDAP user management, and various monitoring tools.
 
 ## Architecture
 
-- **Traefik**: Reverse proxy handling HTTPS and routing
-- **Authelia**: Authentication and authorization server
-- **Multiple Apps**: Various containerized applications accessible via paths
+- **Caddy**: Modern reverse proxy with automatic HTTPS
+- **Authelia**: Authentication and authorization server (branded as Emerald)
+- **LLDAP**: Lightweight LDAP server for user and group management
+- **TimescaleDB**: Time-series database for metrics
+- **Grafana**: Monitoring and visualization
+- **JupyterLab**: Data science environment
+- **pgAdmin**: Database management interface
+- **Node-RED**: Low-code automation platform
+- **Custom Webapp**: Go-based portal showing user-specific applications
 - **Redis**: Session storage for Authelia
 
 ## Access Points
 
-All applications are accessible via subdomain URLs (using nip.io for automatic DNS):
+All applications are accessible via subdomain URLs:
 
-- `https://auth.127.0.0.1.nip.io:7443` - Authelia login portal
-- `https://app1.127.0.0.1.nip.io:7443` - Application 1 (Whoami)
-- `https://app3.127.0.0.1.nip.io:7443` - Application 3 (Custom HTML)
-- `https://grafana.127.0.0.1.nip.io:7443` - Grafana (with SSO via Authelia OIDC)
-- `https://traefik.127.0.0.1.nip.io:7443` - Traefik dashboard
-
-**Note:** nip.io is a free wildcard DNS service that automatically resolves *.127.0.0.1.nip.io to 127.0.0.1
-
-**Note:** 
-- HTTP traffic on port 7080 will automatically redirect to HTTPS on port 7443
-- Traefik internal dashboard is available on port 7090
-
-## Windows Host Configuration
-
-Since you're running this in WSL, you need to configure Windows to recognize the localhost certificate.
-
-### Option 1: Accept Browser Warning
-Simply proceed through the browser's security warning when accessing https://localhost
-
-### Option 2: Add Certificate to Windows (Recommended)
-1. From WSL, copy the certificate to Windows:
-```bash
-cp traefik/certs/localhost.crt /mnt/c/Users/YOUR_USERNAME/Desktop/
-```
-
-2. In Windows:
-   - Double-click the `localhost.crt` file
-   - Click "Install Certificate"
-   - Select "Local Machine"
-   - Choose "Place all certificates in the following store"
-   - Browse and select "Trusted Root Certification Authorities"
-   - Complete the wizard
-
-### Option 3: Use hosts file (if needed)
-Edit `C:\Windows\System32\drivers\etc\hosts` as Administrator:
-```
-127.0.0.1    localhost
-127.0.0.1    auth.localhost
-```
+- `https://auth.local.test` - Authelia login portal (Emerald branded)
+- `https://home.local.test` - Main portal with user-specific apps
+- `https://grafana.local.test` - Grafana monitoring
+- `https://jupyter.local.test` - JupyterLab environment
+- `https://ldap.local.test` - LLDAP user management
+- `https://pgadmin.local.test` - pgAdmin database interface
+- `https://nodered.local.test` - Node-RED automation
+- `https://app1.local.test` - Demo Application 1
+- `https://app3.local.test` - Demo Application 3
 
 ## Quick Start
 
-1. **Start the stack:**
+1. **Configure hosts file:**
+Add to `/etc/hosts` (Linux/Mac) or `C:\Windows\System32\drivers\etc\hosts` (Windows):
+```
+127.0.0.1    auth.local.test home.local.test grafana.local.test jupyter.local.test
+127.0.0.1    ldap.local.test pgadmin.local.test nodered.local.test
+127.0.0.1    app1.local.test app3.local.test
+```
+
+2. **Start the stack:**
 ```bash
 docker-compose up -d
 ```
 
-2. **Access Authelia:**
-   - Navigate to `https://localhost/auth`
-   - Register a new account or use test credentials
+3. **Access the platform:**
+   - Navigate to `https://home.local.test`
+   - Login with credentials (see below)
+   - Accept the self-signed certificate warning
 
-3. **Test Credentials:**
-   - Username: `test`
-   - Password: `password`
+## Default Credentials
 
-4. **Access Applications:**
-   After logging in, you can access any of the protected applications
+### Admin User
+- **Username:** `admin`
+- **Password:** `admin123`
+- **Access:** All applications and admin panels
 
-## Configuration
+### Test Users
+- **Username:** `john` / **Password:** `password`
+- **Username:** `test` / **Password:** `password`
 
-### User Management
+### Service-Specific
+- **Grafana:** Uses Authelia SSO (login as admin)
+- **pgAdmin:** Uses OAuth2 with Authelia (click "Login with Authelia")
+- **LLDAP:** admin / admin123
+- **Node-RED:** admin / admin123
 
-Users are defined in `authelia/configuration/users_database.yml`:
-- Default users: test, john
-- Default password for all users: `password`
+## User and Group Management
 
-To generate new password hashes:
+### LLDAP Groups
+Users are assigned to groups that control application access:
+- `lldap_admin` - LLDAP administration
+- `grafana_admin`, `grafana_editor`, `grafana_viewer` - Grafana roles
+- `jupyter_admin`, `jupyter_user` - JupyterLab access
+- `database_admin` - pgAdmin access
+- `nodered_admin`, `nodered_user` - Node-RED access
+- `app_developers`, `app_viewers` - Application access
+- `portal_admin` - Portal administration
+
+### Adding Admin to All Groups
+After container restart, run:
 ```bash
-docker run authelia/authelia:latest authelia crypto hash generate argon2 --password "yourpassword"
+./add_admin_to_all_groups.sh
 ```
 
-### Access Control
+### Checking Admin Groups
+```bash
+./check_admin_groups.sh
+```
 
-Access policies are configured in `config/configuration.yml`:
-- `auth.127.0.0.1.nip.io` - Bypass (no authentication required)
-- All other domains - One-factor authentication
+## Configuration Files
 
-### Grafana SSO Integration
+### Core Configuration
+- `docker-compose.yml` - Service definitions
+- `.env` - Environment variables and secrets
+- `config/configuration.yml` - Authelia configuration
+- `config/groups.yml` - Group definitions for portal
 
-Grafana is configured to use Authelia as an OIDC provider for Single Sign-On:
-- Users authenticated through Authelia are automatically logged into Grafana
-- Admin role is assigned to users in the 'admins' group
-- No separate Grafana login required
+### Branding and Customization
+- `config/assets/logo.png` - Emerald logo
+- `config/assets/favicon.ico` - Browser favicon
+- `config/assets/css/custom.css` - Custom styling (white theme)
+- `config/assets/locales/en/portal.json` - Custom text/translations
 
-### Adding New Applications
+### Service Configurations
+- `caddy/Caddyfile` - Reverse proxy routes
+- `grafana/datasources/` - Grafana data sources
+- `grafana/dashboards/` - Dashboard configurations
+- `pgadmin_servers.json` - Pre-configured database connections
 
-To add a new application, add it to `docker-compose.yml`:
+## Adding New Applications
+
+To add a new application, update `docker-compose.yml`:
 
 ```yaml
   myapp:
     image: your-image
     container_name: myapp
     networks:
-      - net
+      - authelia-net
     labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.myapp.rule=Host(`localhost`) && PathPrefix(`/myapp`)"
-      - "traefik.http.routers.myapp.entrypoints=https"
-      - "traefik.http.routers.myapp.tls=true"
-      - "traefik.http.routers.myapp.middlewares=authelia@docker,myapp-stripprefix@docker"
-      - "traefik.http.middlewares.myapp-stripprefix.stripprefix.prefixes=/myapp"
+      - "caddy=myapp.local.test"
+      - "caddy.reverse_proxy={{upstreams 8080}}"
 ```
+
+Then update `caddy/Caddyfile` to add routing and authentication.
+
+## Security Features
+
+- **Two-Factor Authentication**: TOTP support via Authelia
+- **OAuth2/OIDC**: Integrated with pgAdmin and Grafana
+- **Group-Based Access Control**: Fine-grained permissions
+- **Session Management**: Redis-backed secure sessions
+- **Forward Auth**: Caddy validates all requests through Authelia
+
+## Monitoring and Observability
+
+- **Grafana Dashboards**: Pre-configured for system metrics
+- **TimescaleDB**: Stores time-series data from Node-RED
+- **Health Checks**: All services include health monitoring
+- **Logging**: Debug-level logging for troubleshooting
 
 ## Troubleshooting
 
 ### Certificate Issues
-If you get certificate warnings:
-1. Ensure the certificate is properly generated
-2. Try regenerating: `cd traefik && openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout certs/localhost.key -out certs/localhost.crt -subj "/CN=localhost"`
-
-### Port Conflicts
-If ports 80, 443, or 8080 are already in use:
-1. Stop conflicting services
-2. Or modify ports in `docker-compose.yml`
+The setup uses Caddy's automatic self-signed certificates. To trust them:
+1. Access each subdomain and accept the certificate warning
+2. Or add Caddy's root certificate to your system's trust store
 
 ### Authentication Issues
 1. Check Authelia logs: `docker logs authelia`
 2. Ensure Redis is running: `docker ps | grep redis`
-3. Clear browser cookies for localhost
+3. Clear browser cookies for *.local.test domains
 
-### WSL Specific Issues
-1. Ensure Docker Desktop is running and WSL integration is enabled
-2. Check WSL has proper network access: `ping 8.8.8.8`
-3. Restart Docker service if needed: `sudo service docker restart`
+### Service Access Problems
+1. Verify user group membership in LLDAP
+2. Check Authelia access rules in `config/configuration.yml`
+3. Review Caddy logs: `docker logs caddy`
+
+### Database Connections
+- TimescaleDB is accessible on port 5432
+- Default database: `nodered_db`
+- Connection configured in pgAdmin
+
+## Maintenance
+
+### Backup
+Important data locations:
+- `./data/` - Application data (gitignored)
+- `./lldap_data/` - User database
+- `./redis/` - Session data
+
+### Updates
+```bash
+docker-compose pull
+docker-compose up -d
+```
+
+### Reset Everything
+```bash
+docker-compose down -v
+rm -rf data/ lldap_data/ redis/
+docker-compose up -d
+```
 
 ## Security Notes
 
-⚠️ **This configuration uses default secrets and is for testing only!**
+⚠️ **This configuration includes default passwords and is for testing/development!**
 
-For production, you must:
-1. Change all secret keys in `authelia/configuration/configuration.yml`
-2. Use proper certificates (Let's Encrypt recommended)
-3. Store secrets securely (Docker secrets or environment variables)
-4. Enable proper logging and monitoring
-5. Review and adjust access control policies
+For production:
+1. Change all passwords in `.env`
+2. Use proper SSL certificates (Let's Encrypt via Caddy)
+3. Review and restrict access control policies
+4. Enable rate limiting and fail2ban
+5. Use Docker secrets for sensitive data
+6. Regular security updates and monitoring
 
-## Stop the Stack
+## Greenlight Innovation Branding
 
-```bash
-docker-compose down
-```
+This platform is branded as "Emerald" by Greenlight Innovation:
+- Custom logo and favicon
+- White-themed login interface
+- Branded text and messages
+- Company color scheme (#7FBE41 green, #244957 blue)
 
-To also remove volumes:
-```bash
-docker-compose down -v
-```
+## License
+
+This configuration is for internal use by Greenlight Innovation.
