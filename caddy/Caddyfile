@@ -79,12 +79,12 @@ pgadmin.{$BASE_DOMAIN:local.test} {
 	reverse_proxy pgadmin:80
 }
 
-# InfluxDB - protected with forward auth
+# InfluxDB - protected with forward auth and auto-login
 influxdb.{$BASE_DOMAIN:local.test} {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
 		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
 	}
 	
-	reverse_proxy influxdb:8086
+	reverse_proxy influxdb-proxy:80
 }
