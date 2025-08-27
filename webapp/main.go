@@ -12,6 +12,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -23,6 +24,25 @@ type PageData struct {
 	Apps     []App
 	HostBase string
 	Protocol string
+}
+
+// GrafanaEmbed represents a Grafana dashboard embed
+type GrafanaEmbed struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	URL         string `json:"url"`
+	Width       string `json:"width"`
+	Height      string `json:"height"`
+	Description string `json:"description"`
+}
+
+// GrafanaDashboardsData holds the data for the Grafana dashboards page
+type GrafanaDashboardsData struct {
+	Title    string
+	User     string
+	HostBase string
+	Protocol string
+	Embeds   []GrafanaEmbed
 }
 
 type App struct {
@@ -76,6 +96,10 @@ type Application struct {
 	Description string `yaml:"description"`
 }
 
+// In-memory storage for Grafana embeds (in production, use a database)
+var grafanaEmbeds = []GrafanaEmbed{}
+var embedsLock sync.RWMutex
+
 const htmlTemplate = `
 <!DOCTYPE html>
 <html lang="en">
@@ -96,6 +120,7 @@ const htmlTemplate = `
             {{if .User}}
             <nav class="nav-links">
                 <a href="/" class="nav-link active">Home</a>
+                <a href="/grafana-dashboards" class="nav-link">Dashboards</a>
                 <a href="/about" class="nav-link">About</a>
             </nav>
             <div class="user-info">
@@ -322,13 +347,17 @@ func main() {
 	fs := http.FileServer(http.Dir("static"))
 	http.Handle("/static/", http.StripPrefix("/static/", fs))
 
-	// API handlers
-	http.HandleFunc("/", homeHandler)
+	// Specific route handlers (must be registered before catch-all)
 	http.HandleFunc("/about", aboutHandler)
+	http.HandleFunc("/grafana-dashboards", grafanaDashboardsHandler)
+	http.HandleFunc("/api/grafana-embeds", grafanaEmbedsAPIHandler)
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/logo.svg", logoHandler)
 	http.HandleFunc("/favicon.ico", faviconHandler)
 	http.HandleFunc("/api/avatar/", avatarHandler)
+	
+	// Home handler must be last as it's the catch-all for "/"
+	http.HandleFunc("/", homeHandler)
 
 	log.Printf("Starting webapp on port %s", port)
 	if err := http.ListenAndServe(":"+port, nil); err != nil {
@@ -337,6 +366,15 @@ func main() {
 }
 
 func homeHandler(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Home handler called for path: %s", r.URL.Path)
+	
+	// Only handle exact "/" path, let other handlers take precedence
+	if r.URL.Path != "/" {
+		log.Printf("Path not '/', returning 404")
+		http.NotFound(w, r)
+		return
+	}
+	
 	user := r.Header.Get("Remote-User")
 	if user == "" {
 		user = "Guest"
@@ -477,6 +515,570 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func grafanaDashboardsHandler(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Grafana dashboards handler called for path: %s", r.URL.Path)
+	
+	user := r.Header.Get("Remote-User")
+	if user == "" {
+		user = "Guest"
+	}
+
+	hostBase := os.Getenv("HOST_BASE")
+	if hostBase == "" {
+		hostBase = "local.test"
+	}
+	
+	protocol := os.Getenv("PROTOCOL")
+	if protocol == "" {
+		protocol = "https"
+	}
+
+	embedsLock.RLock()
+	embeds := append([]GrafanaEmbed{}, grafanaEmbeds...)
+	embedsLock.RUnlock()
+
+	dashboardsHTML := `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grafana Dashboards - Greenlight Innovation</title>
+    <link rel="icon" type="image/jpeg" href="/favicon.ico">
+    <link rel="stylesheet" href="/static/css/emerald.css">
+    <style>
+        .dashboards-container {
+            width: 100%;
+            max-width: 100%;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+        .dashboard-controls {
+            background: #1a1a1a;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .dashboard-form {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            width: 100%;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: minmax(120px, 200px) 1fr;
+            gap: 1rem;
+            align-items: center;
+        }
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+            .form-label {
+                margin-bottom: 0.25rem;
+            }
+            .dashboards-container {
+                padding: 1rem;
+            }
+        }
+        .form-label {
+            color: #80bc00;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .form-input, .form-select {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .form-textarea {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 5px;
+            width: 100%;
+            min-height: 80px;
+            font-family: monospace;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .btn {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: #80bc00;
+            color: black;
+        }
+        .btn-primary:hover {
+            background: #6fa000;
+        }
+        .btn-secondary {
+            background: #444;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #555;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .dashboard-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            margin-top: 2rem;
+            width: 100%;
+        }
+        .dashboard-item {
+            background: #1a1a1a;
+            border-radius: 10px;
+            padding: 1.5rem;
+            position: relative;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .dashboard-title {
+            color: #80bc00;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        .dashboard-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .btn-small {
+            padding: 0.3rem 0.8rem;
+            font-size: 0.9rem;
+        }
+        .dashboard-description {
+            color: #aaa;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+        .dashboard-iframe-container {
+            width: 100%;
+            background: #0a0a0a;
+            border-radius: 5px;
+            padding: 1rem;
+            box-sizing: border-box;
+            overflow-x: auto;
+        }
+        .dashboard-iframe {
+            border: none;
+            border-radius: 5px;
+            width: 100%;
+            display: block;
+        }
+        .edit-form {
+            display: none;
+            background: #2a2a2a;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-top: 1rem;
+        }
+        .edit-form.active {
+            display: block;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #888;
+        }
+        .empty-state h3 {
+            color: #80bc00;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo-container">
+                <img src="/logo.svg" alt="Greenlight Innovation" class="logo">
+                <h1>Emerald</h1>
+            </div>
+            {{if .User}}
+            <nav class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/grafana-dashboards" class="nav-link active">Dashboards</a>
+                <a href="/about" class="nav-link">About</a>
+            </nav>
+            <div class="user-info">
+                <img src="/api/avatar/{{.User}}" alt="Avatar" class="user-avatar">
+                <span class="username">{{.User}}</span>
+                <a href="https://auth.{{.HostBase}}/logout" class="logout-btn">Logout</a>
+            </div>
+            {{end}}
+        </div>
+    </header>
+    
+    <main style="width: 100%; max-width: 100%;">
+        <div class="dashboards-container">
+            <h2>Grafana Dashboard Manager</h2>
+            <p style="color: #aaa; margin-bottom: 2rem;">Add and manage Grafana dashboard embeds. Copy the embed URL from Grafana's share panel.</p>
+            
+            <div class="dashboard-controls">
+                <h3 style="color: #80bc00; margin-bottom: 1rem;">Add New Dashboard</h3>
+                <div class="dashboard-form">
+                    <div class="form-row">
+                        <label class="form-label">Name:</label>
+                        <input type="text" id="embedName" class="form-input" placeholder="Dashboard Name">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Description:</label>
+                        <input type="text" id="embedDescription" class="form-input" placeholder="Brief description">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Embed URL:</label>
+                        <textarea id="embedUrl" class="form-textarea" placeholder="Paste the iframe src URL from Grafana here&#10;Example: https://grafana.local.test/d-solo/events-monitor/..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Width:</label>
+                        <input type="text" id="embedWidth" class="form-input" value="100%" placeholder="e.g., 100%, 800px">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Height:</label>
+                        <input type="text" id="embedHeight" class="form-input" value="400" placeholder="e.g., 400px, 50vh">
+                    </div>
+                    <div class="form-actions">
+                        <button onclick="addEmbed()" class="btn btn-primary">Add Dashboard</button>
+                        <button onclick="clearForm()" class="btn btn-secondary">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dashboardGrid" class="dashboard-grid">
+                {{if .Embeds}}
+                    {{range .Embeds}}
+                    <div class="dashboard-item" data-id="{{.ID}}">
+                        <div class="dashboard-header">
+                            <h3 class="dashboard-title">{{.Name}}</h3>
+                            <div class="dashboard-actions">
+                                <button onclick="editEmbed('{{.ID}}')" class="btn btn-secondary btn-small">Edit</button>
+                                <button onclick="deleteEmbed('{{.ID}}')" class="btn btn-danger btn-small">Delete</button>
+                            </div>
+                        </div>
+                        {{if .Description}}
+                        <p class="dashboard-description">{{.Description}}</p>
+                        {{end}}
+                        <div class="dashboard-iframe-container">
+                            <iframe 
+                                src="{{.URL}}" 
+                                style="width: {{.Width}}; height: {{.Height}};" 
+                                frameborder="0"
+                                class="dashboard-iframe">
+                            </iframe>
+                        </div>
+                        <div id="edit-{{.ID}}" class="edit-form">
+                            <div class="form-row">
+                                <label class="form-label">Name:</label>
+                                <input type="text" id="edit-name-{{.ID}}" class="form-input" value="{{.Name}}">
+                            </div>
+                            <div class="form-row">
+                                <label class="form-label">Description:</label>
+                                <input type="text" id="edit-desc-{{.ID}}" class="form-input" value="{{.Description}}">
+                            </div>
+                            <div class="form-row">
+                                <label class="form-label">URL:</label>
+                                <textarea id="edit-url-{{.ID}}" class="form-textarea">{{.URL}}</textarea>
+                            </div>
+                            <div class="form-row">
+                                <label class="form-label">Width:</label>
+                                <input type="text" id="edit-width-{{.ID}}" class="form-input" value="{{.Width}}">
+                            </div>
+                            <div class="form-row">
+                                <label class="form-label">Height:</label>
+                                <input type="text" id="edit-height-{{.ID}}" class="form-input" value="{{.Height}}">
+                            </div>
+                            <div class="form-actions">
+                                <button onclick="saveEdit('{{.ID}}')" class="btn btn-primary btn-small">Save</button>
+                                <button onclick="cancelEdit('{{.ID}}')" class="btn btn-secondary btn-small">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                    {{end}}
+                {{else}}
+                    <div class="empty-state">
+                        <h3>No Dashboards Yet</h3>
+                        <p>Add your first Grafana dashboard embed using the form above.</p>
+                    </div>
+                {{end}}
+            </div>
+        </div>
+    </main>
+    
+    <footer>
+        <p>Greenlight Innovation</p>
+    </footer>
+
+    <script>
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function extractSrcFromIframe(input) {
+            // Check if input is an iframe tag
+            const iframeMatch = input.match(/src=["']([^"']+)["']/);
+            if (iframeMatch) {
+                return iframeMatch[1];
+            }
+            // Otherwise assume it's just the URL
+            return input.trim();
+        }
+
+        async function addEmbed() {
+            const name = document.getElementById('embedName').value.trim();
+            const description = document.getElementById('embedDescription').value.trim();
+            const urlInput = document.getElementById('embedUrl').value.trim();
+            let width = document.getElementById('embedWidth').value.trim();
+            let height = document.getElementById('embedHeight').value.trim();
+            
+            if (!name || !urlInput) {
+                alert('Please provide at least a name and URL');
+                return;
+            }
+
+            const url = extractSrcFromIframe(urlInput);
+            
+            // If user didn't change width/height, use responsive defaults
+            if (!width || width === '100%') {
+                width = '100%';
+            } else if (!width.includes('px') && !width.includes('%') && !width.includes('vh') && !width.includes('vw')) {
+                width = width + 'px';
+            }
+            
+            if (!height || height === '400') {
+                height = '400px';
+            } else if (!height.includes('px') && !height.includes('%') && !height.includes('vh') && !height.includes('vw')) {
+                height = height + 'px';
+            }
+            
+            const embed = {
+                id: generateId(),
+                name: name,
+                description: description,
+                url: url,
+                width: width,
+                height: height
+            };
+
+            try {
+                const response = await fetch('/api/grafana-embeds', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(embed)
+                });
+                
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('Failed to add dashboard');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('embedName').value = '';
+            document.getElementById('embedDescription').value = '';
+            document.getElementById('embedUrl').value = '';
+            document.getElementById('embedWidth').value = '100%';
+            document.getElementById('embedHeight').value = '400';
+        }
+
+        function editEmbed(id) {
+            const editForm = document.getElementById('edit-' + id);
+            editForm.classList.toggle('active');
+        }
+
+        function cancelEdit(id) {
+            const editForm = document.getElementById('edit-' + id);
+            editForm.classList.remove('active');
+        }
+
+        async function saveEdit(id) {
+            const name = document.getElementById('edit-name-' + id).value.trim();
+            const description = document.getElementById('edit-desc-' + id).value.trim();
+            const url = extractSrcFromIframe(document.getElementById('edit-url-' + id).value.trim());
+            const width = document.getElementById('edit-width-' + id).value.trim();
+            const height = document.getElementById('edit-height-' + id).value.trim();
+
+            const embed = {
+                id: id,
+                name: name,
+                description: description,
+                url: url,
+                width: width,
+                height: height
+            };
+
+            try {
+                const response = await fetch('/api/grafana-embeds', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(embed)
+                });
+                
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('Failed to update dashboard');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteEmbed(id) {
+            if (!confirm('Are you sure you want to delete this dashboard?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/grafana-embeds?id=' + id, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('Failed to delete dashboard');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+`
+
+	data := GrafanaDashboardsData{
+		Title:    "Grafana Dashboards",
+		User:     user,
+		HostBase: hostBase,
+		Protocol: protocol,
+		Embeds:   embeds,
+	}
+
+	tmpl, err := template.New("dashboards").Parse(dashboardsHTML)
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := tmpl.Execute(w, data); err != nil {
+		http.Error(w, "Render error", http.StatusInternalServerError)
+		return
+	}
+}
+
+func grafanaEmbedsAPIHandler(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		// Get all embeds
+		embedsLock.RLock()
+		defer embedsLock.RUnlock()
+		
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(grafanaEmbeds)
+		
+	case http.MethodPost:
+		// Add new embed
+		var embed GrafanaEmbed
+		if err := json.NewDecoder(r.Body).Decode(&embed); err != nil {
+			http.Error(w, "Invalid request body", http.StatusBadRequest)
+			return
+		}
+		
+		embedsLock.Lock()
+		grafanaEmbeds = append(grafanaEmbeds, embed)
+		embedsLock.Unlock()
+		
+		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(embed)
+		
+	case http.MethodPut:
+		// Update existing embed
+		var embed GrafanaEmbed
+		if err := json.NewDecoder(r.Body).Decode(&embed); err != nil {
+			http.Error(w, "Invalid request body", http.StatusBadRequest)
+			return
+		}
+		
+		embedsLock.Lock()
+		for i, e := range grafanaEmbeds {
+			if e.ID == embed.ID {
+				grafanaEmbeds[i] = embed
+				embedsLock.Unlock()
+				w.WriteHeader(http.StatusOK)
+				json.NewEncoder(w).Encode(embed)
+				return
+			}
+		}
+		embedsLock.Unlock()
+		
+		http.Error(w, "Embed not found", http.StatusNotFound)
+		
+	case http.MethodDelete:
+		// Delete embed
+		id := r.URL.Query().Get("id")
+		if id == "" {
+			http.Error(w, "ID required", http.StatusBadRequest)
+			return
+		}
+		
+		embedsLock.Lock()
+		for i, e := range grafanaEmbeds {
+			if e.ID == id {
+				grafanaEmbeds = append(grafanaEmbeds[:i], grafanaEmbeds[i+1:]...)
+				embedsLock.Unlock()
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+		}
+		embedsLock.Unlock()
+		
+		http.Error(w, "Embed not found", http.StatusNotFound)
+		
+	default:
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
 func aboutHandler(w http.ResponseWriter, r *http.Request) {
 	user := r.Header.Get("Remote-User")
 	if user == "" {
@@ -588,6 +1190,7 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
             </div>
             <nav class="nav-links">
                 <a href="/" class="nav-link">Home</a>
+                <a href="/grafana-dashboards" class="nav-link">Dashboards</a>
                 <a href="/about" class="nav-link active">About</a>
             </nav>
             <div class="user-info">

@@ -23,6 +23,10 @@ caddy-ca.crt
 *.html
 pgadmin_servers.json.backup
 
+# Go build artifacts
+webapp/webapp
+webapp/webapp.exe
+
 # Authelia runtime files
 config/db.sqlite3
 config/notification.txt
