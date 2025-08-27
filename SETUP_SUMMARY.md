@@ -20,7 +20,7 @@ https://nodered.local.test     # Node-RED (admin/admin123)
 - Token: `supersecrettoken123`
 - Organization: `greenlight`
 - Bucket: `metrics`
-- User: `admin` / `admin123`
+- Note: InfluxDB OSS v2 doesn't support SSO/OAuth - use token authentication only
 
 ### Node-RED
 - Flows: System metrics (1s intervals) + API endpoint
@@ -42,7 +42,6 @@ nodered-default/    # Git-tracked template
 
 nodered-data/       # Gitignored runtime copy
 grafana/            # Dashboards & datasources
-influxdb-proxy/     # Auto-login for InfluxDB
 ```
 
 ## Data Flow
