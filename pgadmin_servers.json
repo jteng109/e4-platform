@@ -2,13 +2,14 @@
   "Servers": {
     "1": {
       "Name": "TimescaleDB",
-      "Group": "Databases",
+      "Group": "Servers",
       "Port": 5432,
       "Username": "nodered",
       "Host": "timescaledb",
       "SSLMode": "prefer",
       "MaintenanceDB": "nodered_db",
       "Password": "nodered_password",
+      "Passfile": "/pgpass",
       "SavePassword": true
     }
   }

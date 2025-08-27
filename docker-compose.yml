@@ -123,8 +123,10 @@ services:
       - GF_AUTH_PROXY_AUTO_SIGN_UP=true
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_SERVER_ROOT_URL=https://grafana.local.test
+      - GF_DASHBOARDS_MIN_REFRESH_INTERVAL=1s
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
       - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
       - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
 
@@ -229,6 +231,7 @@ services:
     extra_hosts:
       - "auth.local.test:host-gateway"
       - "pgadmin.local.test:host-gateway"
+    entrypoint: /pgadmin-entrypoint.sh
     environment:
       - PGADMIN_DEFAULT_EMAIL=admin@example.com
       - PGADMIN_DEFAULT_PASSWORD=pgadmin_password
@@ -241,6 +244,7 @@ services:
       - PGPASSFILE=/pgpass
       - PGADMIN_CONFIG_AUTHENTICATION_SOURCES=['oauth2']
       - PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER=True
+      - PGADMIN_CONFIG_AUTO_DISCOVER_SERVERS=True
       - OAUTHLIB_INSECURE_TRANSPORT=1
       - |
         PGADMIN_CONFIG_OAUTH2_CONFIG=[{
@@ -267,6 +271,7 @@ services:
       - ./pgadmin_servers.json:/pgadmin4/servers.json:ro
       - ./pgadmin_config.py:/pgadmin4/config_local.py:ro
       - ./pgpass:/pgpass:ro
+      - ./pgadmin-entrypoint.sh:/pgadmin-entrypoint.sh:ro
     depends_on:
       - timescaledb
 
