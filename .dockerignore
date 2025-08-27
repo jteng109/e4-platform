@@ -1,0 +1,15 @@
+redis/
+grafana_data/
+nodered-data/
+pgadmin_data/
+jupyter_data/
+lldap_data/
+mosquitto_data/
+mosquitto_log/
+timescaledb_data/
+influxdb_data/
+influxdb_config/
+caddy/
+*.log
+.git/
+.env

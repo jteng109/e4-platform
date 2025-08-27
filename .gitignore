@@ -3,7 +3,12 @@ redis/
 grafana_data/
 
 # Application data directories
-nodered/
+nodered-data/
+# Exclude node_modules directory but allow tarball
+nodered-default/node_modules/
+nodered-default/package-lock.json
+nodered-default/.package-lock.json
+# The tarball (node_modules.tar.gz) is NOT ignored - it will be committed
 pgadmin_data/
 jupyter_data/
 lldap_data/

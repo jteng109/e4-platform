@@ -158,12 +158,13 @@ services:
     networks:
       - net
     volumes:
-      - ./nodered/data:/data
+      - ./nodered-data:/data
     environment:
       - TZ=America/New_York
     depends_on:
       - mosquitto
       - timescaledb
+      - influxdb
 
   mosquitto:
     image: eclipse-mosquitto:2

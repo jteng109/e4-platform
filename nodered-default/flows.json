@@ -1,0 +1,466 @@
+[
+    {
+        "id": "f1",
+        "type": "tab",
+        "label": "API Endpoint",
+        "disabled": false,
+        "info": "HTTP /hello endpoint that logs to MQTT, TimescaleDB and InfluxDB"
+    },
+    {
+        "id": "f2",
+        "type": "tab",
+        "label": "System Metrics",
+        "disabled": false,
+        "info": "Periodic system metrics collection every 10 seconds to both databases"
+    },
+    {
+        "id": "f3",
+        "type": "tab",
+        "label": "Stats Query",
+        "disabled": false,
+        "info": "HTTP /stats endpoint to query recent events from TimescaleDB"
+    },
+    {
+        "id": "mqtt-config",
+        "type": "mqtt-broker",
+        "name": "Local Mosquitto",
+        "broker": "mosquitto",
+        "port": "1883",
+        "clientid": "",
+        "usetls": false,
+        "keepalive": "60",
+        "cleansession": true
+    },
+    {
+        "id": "postgres-config",
+        "type": "postgreSQLConfig",
+        "name": "TimescaleDB",
+        "host": "timescaledb",
+        "hostFieldType": "str",
+        "port": "5432",
+        "portFieldType": "num",
+        "database": "nodered_db",
+        "databaseFieldType": "str",
+        "ssl": "false",
+        "sslFieldType": "bool",
+        "max": "10",
+        "maxFieldType": "num",
+        "idle": "1000",
+        "idleFieldType": "num",
+        "connectionTimeout": "10000",
+        "connectionTimeoutFieldType": "num",
+        "user": "nodered",
+        "userFieldType": "str",
+        "password": "nodered_password",
+        "passwordFieldType": "str"
+    },
+    {
+        "id": "df01edca65e32f6f",
+        "type": "influxdb",
+        "hostname": "127.0.0.1",
+        "port": 8086,
+        "protocol": "http",
+        "database": "database",
+        "name": "influx",
+        "usetls": false,
+        "tls": "",
+        "influxdbVersion": "2.0",
+        "url": "http://influxdb:8086",
+        "timeout": 10,
+        "rejectUnauthorized": true
+    },
+    {
+        "id": "http-in",
+        "type": "http in",
+        "z": "f1",
+        "name": "",
+        "url": "/hello",
+        "method": "get",
+        "upload": false,
+        "x": 120,
+        "y": 100,
+        "wires": [
+            [
+                "prepare-data",
+                "create-response"
+            ]
+        ]
+    },
+    {
+        "id": "create-response",
+        "type": "function",
+        "z": "f1",
+        "name": "Create Response",
+        "func": "const name = msg.req.query.name || 'World';\nmsg.payload = {\n    message: `Hello, ${name}!`,\n    timestamp: new Date().toISOString()\n};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 330,
+        "y": 60,
+        "wires": [
+            [
+                "http-response",
+                "debug-response"
+            ]
+        ]
+    },
+    {
+        "id": "prepare-data",
+        "type": "function",
+        "z": "f1",
+        "name": "Prepare Event Data",
+        "func": "const name = msg.req.query.name || 'World';\nconst eventData = {\n    time: new Date(),\n    event_type: 'api_call',\n    event_source: 'http_endpoint',\n    endpoint: '/hello',\n    method: 'GET',\n    ip_address: msg.req.ip,\n    user_name: name\n};\n// Store the object for other outputs\nmsg.eventData = eventData;\n// Set params array for PostgreSQL node\nmsg.params = [eventData.time, eventData.event_type, eventData.event_source, eventData.endpoint, eventData.method, eventData.ip_address];\n// Keep payload for MQTT\nmsg.payload = eventData;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 330,
+        "y": 100,
+        "wires": [
+            [
+                "mqtt-publish",
+                "postgres-insert",
+                "influxdb-prepare"
+            ]
+        ]
+    },
+    {
+        "id": "influxdb-prepare",
+        "type": "function",
+        "z": "f1",
+        "name": "Prepare for InfluxDB",
+        "func": "// Simplified structure for InfluxDB 2.0\nconst name = msg.eventData.user_name || 'World';\nconst ipAddress = msg.eventData.ip_address || 'unknown';\n\n// Just set the fields directly\nmsg.payload = {\n    response_time: Number(1),\n    status_code: Number(200),\n    user: name,\n    ip_address: ipAddress,\n    endpoint: '/hello',\n    method: 'GET'\n};\n\n// Set the measurement name\nmsg.measurement = 'api_events';\n\n// Set InfluxDB 2.0 parameters\nmsg.bucket = 'metrics';\nmsg.org = 'greenlight';\nmsg.token = 'supersecrettoken123';\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 560,
+        "y": 140,
+        "wires": [
+            [
+                "influxdb-write",
+                "debug-influx"
+            ]
+        ]
+    },
+    {
+        "id": "influxdb-write",
+        "type": "influxdb out",
+        "z": "f1",
+        "influxdb": "df01edca65e32f6f",
+        "name": "Write to InfluxDB",
+        "measurement": "",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "greenlight",
+        "bucket": "metrics",
+        "x": 790,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "debug-influx",
+        "type": "debug",
+        "z": "f1",
+        "name": "InfluxDB Debug",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 780,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "http-response",
+        "type": "http response",
+        "z": "f1",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 530,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "debug-response",
+        "type": "debug",
+        "z": "f1",
+        "name": "Response Debug",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 550,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "mqtt-publish",
+        "type": "mqtt out",
+        "z": "f1",
+        "name": "Publish to MQTT",
+        "topic": "events/api",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt-config",
+        "x": 550,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "postgres-insert",
+        "type": "postgresql",
+        "z": "f1",
+        "name": "Insert to TimescaleDB",
+        "query": "INSERT INTO events (time, event_type, event_source, endpoint, method, ip_address) VALUES ($1, $2, $3, $4, $5, $6)",
+        "postgreSQLConfig": "postgres-config",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 580,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "inject-timer",
+        "type": "inject",
+        "z": "f2",
+        "name": "Every 10 seconds",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 150,
+        "y": 100,
+        "wires": [
+            [
+                "generate-metrics"
+            ]
+        ]
+    },
+    {
+        "id": "generate-metrics",
+        "type": "function",
+        "z": "f2",
+        "name": "Generate Metrics",
+        "func": "// Generate random system metrics\nconst metrics = {\n    cpu_usage: Math.random() * 100,\n    memory_usage: Math.random() * 100,\n    temperature: 20 + Math.random() * 30\n};\nmsg.payload = metrics;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 350,
+        "y": 100,
+        "wires": [
+            [
+                "prepare-metrics"
+            ]
+        ]
+    },
+    {
+        "id": "prepare-metrics",
+        "type": "function",
+        "z": "f2",
+        "name": "Prepare Metrics",
+        "func": "const eventData = {\n    time: new Date(),\n    event_type: 'system_metrics',\n    event_source: 'timer',\n    cpu_usage: msg.payload.cpu_usage,\n    memory_usage: msg.payload.memory_usage,\n    temperature: msg.payload.temperature\n};\n// Store the object for other outputs\nmsg.metricsData = eventData;\n// Set params array for PostgreSQL node\nmsg.params = [eventData.time, eventData.event_type, eventData.event_source, eventData.cpu_usage, eventData.memory_usage, eventData.temperature];\n// Keep payload for MQTT\nmsg.payload = eventData;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 540,
+        "y": 100,
+        "wires": [
+            [
+                "mqtt-metrics",
+                "postgres-metrics",
+                "influxdb-metrics-prepare"
+            ]
+        ]
+    },
+    {
+        "id": "influxdb-metrics-prepare",
+        "type": "function",
+        "z": "f2",
+        "name": "Prepare Metrics for InfluxDB",
+        "func": "// Simplified structure for InfluxDB 2.0\nconst cpuUsage = msg.metricsData.cpu_usage;\nconst memUsage = msg.metricsData.memory_usage;\nconst temp = msg.metricsData.temperature;\n\n// Just set the fields directly\nmsg.payload = {\n    cpu_usage: Number(cpuUsage),\n    memory_usage: Number(memUsage),\n    temperature: Number(temp)\n};\n\n// Set the measurement name\nmsg.measurement = 'system_metrics';\n\n// Set InfluxDB 2.0 parameters\nmsg.bucket = 'metrics';\nmsg.org = 'greenlight';\nmsg.token = 'supersecrettoken123';\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 780,
+        "y": 200,
+        "wires": [
+            [
+                "influxdb-write-metrics",
+                "debug-influx-metrics"
+            ]
+        ]
+    },
+    {
+        "id": "influxdb-write-metrics",
+        "type": "influxdb out",
+        "z": "f2",
+        "influxdb": "df01edca65e32f6f",
+        "name": "Write Metrics to InfluxDB",
+        "measurement": "",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "greenlight",
+        "bucket": "metrics",
+        "x": 1040,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "debug-influx-metrics",
+        "type": "debug",
+        "z": "f2",
+        "name": "InfluxDB Metrics Debug",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1040,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "mqtt-metrics",
+        "type": "mqtt out",
+        "z": "f2",
+        "name": "Publish Metrics",
+        "topic": "metrics/system",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt-config",
+        "x": 760,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "postgres-metrics",
+        "type": "postgresql",
+        "z": "f2",
+        "name": "Insert Metrics to TimescaleDB",
+        "query": "INSERT INTO events (time, event_type, event_source, cpu_usage, memory_usage, temperature) VALUES ($1, $2, $3, $4, $5, $6)",
+        "postgreSQLConfig": "postgres-config",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 810,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "http-stats",
+        "type": "http in",
+        "z": "f3",
+        "name": "",
+        "url": "/stats",
+        "method": "get",
+        "upload": false,
+        "x": 120,
+        "y": 100,
+        "wires": [
+            [
+                "query-stats"
+            ]
+        ]
+    },
+    {
+        "id": "query-stats",
+        "type": "postgresql",
+        "z": "f3",
+        "name": "Query Recent Events",
+        "query": "SELECT event_type, COUNT(*) as count FROM events WHERE time > NOW() - INTERVAL '1 hour' GROUP BY event_type ORDER BY count DESC",
+        "postgreSQLConfig": "postgres-config",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 340,
+        "y": 100,
+        "wires": [
+            [
+                "format-stats"
+            ]
+        ]
+    },
+    {
+        "id": "format-stats",
+        "type": "function",
+        "z": "f3",
+        "name": "Format Stats",
+        "func": "msg.payload = {\n    timestamp: new Date().toISOString(),\n    stats: msg.payload\n};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 530,
+        "y": 100,
+        "wires": [
+            [
+                "http-stats-response",
+                "debug-stats"
+            ]
+        ]
+    },
+    {
+        "id": "http-stats-response",
+        "type": "http response",
+        "z": "f3",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 730,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "debug-stats",
+        "type": "debug",
+        "z": "f3",
+        "name": "Stats Debug",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 710,
+        "y": 140,
+        "wires": []
+    }
+]
