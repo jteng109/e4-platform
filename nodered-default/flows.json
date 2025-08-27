@@ -237,7 +237,7 @@
         "id": "inject-timer",
         "type": "inject",
         "z": "f2",
-        "name": "Every 10 seconds",
+        "name": "Every 100ms",
         "props": [
             {
                 "p": "payload"
@@ -247,7 +247,7 @@
                 "vt": "str"
             }
         ],
-        "repeat": "1",
+        "repeat": "0.1",
         "crontab": "",
         "once": true,
         "onceDelay": 0.1,
